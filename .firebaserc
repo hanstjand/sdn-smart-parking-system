@@ -1,0 +1,8 @@
+{
+  "projects": {
+    "default": "parksmart-ntust",
+    "parksmart-ntust": "parksmart-ntust"
+  },
+  "targets": {},
+  "etags": {}
+}

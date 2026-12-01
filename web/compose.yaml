@@ -1,0 +1,30 @@
+# 24/7 parking simulator for a Linux server. See README → "Run the simulator 24/7".
+#   docker compose up -d --build        start (and on every boot, via restart policy)
+#   docker compose logs -f              watch ticks
+#   docker attach parksmart-simulator   type commands (down cam-03, up all, …); detach with Ctrl-P Ctrl-Q
+services:
+  simulator:
+    build:
+      context: .
+      dockerfile: Dockerfile.simulator
+    container_name: parksmart-simulator
+    restart: unless-stopped
+    init: true
+    # Caps so it can't starve other services on a shared server (it normally uses ~1% CPU, ~150 MB)
+    cpus: 0.5
+    mem_limit: 384m
+    stdin_open: true
+    tty: true
+    environment:
+      FIREBASE_SERVICE_ACCOUNT: /app/serviceAccount.json
+      TZ: Asia/Taipei # log timestamps; the daily curve always uses Asia/Taipei (--tz)
+      # Uncomment if the server reaches the internet through a proxy:
+      # https_proxy: http://proxy.example.edu:3128
+      # HTTPS_PROXY: http://proxy.example.edu:3128
+    volumes:
+      - ./serviceAccount.json:/app/serviceAccount.json:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

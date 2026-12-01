@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-brand: #15803d;
+  --color-brand-soft: #dcfce7;
+  --color-canvas: #f6f7f5;
+
+  /* Slot / availability states — used by the map, badges and zone bars */
+  --color-free: #16a34a;
+  --color-taken: #dc2626;
+  --color-unknown: #9ca3af;
+  --color-warn: #d97706;
+
+  /* Map surface */
+  --color-asphalt: #374047;
+  --color-curb: #262c31;
+  --color-marking: #f3f4f6;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-canvas text-zinc-900 antialiased;
+  -webkit-tap-highlight-color: transparent;
+}

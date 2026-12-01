@@ -1,0 +1,25 @@
+# Dependencies & builds
+node_modules/
+dist/
+dev-dist/
+__pycache__/
+*.pyc
+.venv/
+
+# Secrets — never commit
+.env
+.env.local
+serviceAccount*.json
+
+# Firebase
+.firebase/
+*-debug.log
+firebase-export-*/
+
+# Unity project is kept outside git (Library/ is huge); share it separately
+unity/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

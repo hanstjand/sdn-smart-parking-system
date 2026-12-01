@@ -1,0 +1,13 @@
+# Runs the parking simulator 24/7 (npm run simulate:cloud). Used by compose.yaml.
+FROM node:24-slim
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+# Runtime deps only (tsx, firebase-admin, …); build and test tools are devDependencies.
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+COPY scripts ./scripts
+COPY src/features/parking/types.ts ./src/features/parking/types.ts
+
+CMD ["npm", "run", "simulate:cloud"]

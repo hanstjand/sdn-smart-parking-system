@@ -1,36 +1,44 @@
 # Firestore data contract
 
 This is the only interface between the **inference servers** (writers) and the **web app** (reader).
-If you write exactly this, the app works, whatever the size of the lot.
+If you write exactly this, the app works, whatever the number or size of the lots.
+
+Every parking lot is self-contained under `lots/{lotId}`:
 
 ```
-layout/main            ← written once by `npm run seed` (geometry, slot → camera mapping)
-slots/{slotId}         ← written by inference servers when a slot changes
-heartbeats/{serverId}  ← written by inference servers every cycle (which cameras are alive)
+lots/{lotId}                         ← written once by `npm run seed` (name, map geometry, slot → camera mapping)
+lots/{lotId}/slots/{slotId}          ← written by inference servers when a slot changes
+lots/{lotId}/heartbeats/{serverId}   ← written by inference servers every cycle (which cameras are alive)
 ```
+
+Lot ids come from `web/scripts/layout-config.ts` (currently `ntust-main`, the Unity lot). Slot ids
+(`A01`) and camera ids (`cam-01`) only need to be unique **within** a lot, so every lot can number
+its cameras from `cam-01`. In the app, each lot has its own URL: `/{lotId}` and `/{lotId}/map`.
 
 The web app is read-only (`firestore.rules`). Writers use the Firebase **Admin SDK** with a
 service account key, which bypasses the rules.
 
-## 1. `layout/main` (read it, don't write it)
+## 1. `lots/{lotId}`: the lot (read it, don't write it)
 
-Created by `web/scripts/seed-layout.ts` from `web/scripts/layout-config.ts`. Inference servers
-should read it at startup to learn which slots each camera covers:
+Created by `web/scripts/seed-layout.ts` from `web/scripts/layout-config.ts`. The web app uses it to
+draw the map (`x`, `y`, `w`, `h`, aisles, entrances). Inference servers can read it at startup to
+learn which slots each camera covers:
 
 ```jsonc
+// lots/ntust-main
 {
   "name": "NTUST Smart Parking",
   "slots": [
-    { "id": "A01", "zoneId": "A", "cameraId": "cam-01", "x": 70, "y": 70, "w": 25, "h": 50, "facing": "n" },
-    // ... 120 slots by default, 5 per camera, cameras cam-01 … cam-24
+    { "id": "A01", "zoneId": "A", "cameraId": "cam-01", "x": 70, "y": 70, "w": 25, "h": 50, "facing": "s" },
+    // ... 30 slots (A01–C10), 5 per camera, cameras cam-01 … cam-06
   ],
-  "zones": [...], "aisles": [...], "entrances": [...], "width": 620, "height": 560
+  "zones": [...], "aisles": [...], "entrances": [...], "width": 390, "height": 410
 }
 ```
 
 Slots of one camera are numbered left to right: `cam-01` → `A01`–`A05`, `cam-02` → `A06`–`A10`, …
 
-## 2. `slots/{slotId}`: slot status
+## 2. `lots/{lotId}/slots/{slotId}`: slot status
 
 Document id = slot id (`A01`). Write it **when the detected status changes**. Rewriting
 unchanged slots every frame only burns Firestore write quota.
@@ -41,16 +49,16 @@ unchanged slots every frame only burns Firestore write quota.
 | `confidence` | number 0–1                 | detection confidence for this decision  |
 | `updatedAt`  | server timestamp           | when the status last changed            |
 
-## 3. `heartbeats/{serverId}`: liveness
+## 3. `lots/{lotId}/heartbeats/{serverId}`: liveness
 
-One document per inference server (`inference-1`, `inference-2`). Every cycle (recommended every
+One document per inference server (`inference-1`, `inference-2`) in each lot it serves. Every cycle (recommended every
 **5–10 s**), merge-write the timestamp of each camera whose frames the server received:
 
 ```jsonc
 { "cameras": { "cam-01": <serverTimestamp>, "cam-02": <serverTimestamp>, ... }, "updatedAt": <serverTimestamp> }
 ```
 
-The app takes the newest timestamp per camera across all servers. A camera whose newest heartbeat is
+The app takes the newest timestamp per camera across all servers of that lot. A camera whose newest heartbeat is
 older than **30 s** is treated as offline, and its slots are shown grey ("no data"). This is what
 makes SDN link failures visible in the app: when a path breaks, frames stop arriving, slots go grey;
 after ONOS reroutes, heartbeats resume and the slots return to green or red. It does not matter
@@ -65,8 +73,10 @@ from firebase_admin import credentials, firestore
 firebase_admin.initialize_app(credentials.Certificate("serviceAccount.json"))
 db = firestore.client()
 SERVER_ID = "inference-1"
+LOT_ID = "ntust-main"
+lot = db.collection("lots").document(LOT_ID)
 
-layout = db.collection("layout").document("main").get().to_dict()
+layout = lot.get().to_dict()
 slots_by_camera = {}
 for s in layout["slots"]:
     slots_by_camera.setdefault(s["cameraId"], []).append(s["id"])
@@ -79,13 +89,13 @@ def report(camera_id: str, results: dict[str, tuple[str, float]]):
     for slot_id, (status, conf) in results.items():
         if last_status.get(slot_id) != status:
             last_status[slot_id] = status
-            batch.set(db.collection("slots").document(slot_id),
+            batch.set(lot.collection("slots").document(slot_id),
                       {"status": status, "confidence": conf, "updatedAt": firestore.SERVER_TIMESTAMP})
     batch.commit()
 
 def heartbeat(alive_cameras: list[str]):
     """Call every 5-10 s with the cameras whose frames arrived since the last call."""
-    db.collection("heartbeats").document(SERVER_ID).set(
+    lot.collection("heartbeats").document(SERVER_ID).set(
         {"cameras": {c: firestore.SERVER_TIMESTAMP for c in alive_cameras},
          "updatedAt": firestore.SERVER_TIMESTAMP},
         merge=True)
@@ -102,7 +112,7 @@ The free Spark plan allows 20,000 writes/day. Rough budget per hour of running:
 | status changes (busy lot)                | a few hundred |
 | `npm run simulate` (defaults)            | ~4,000      |
 | `npm run simulate:cloud` (24/7 preset)   | ≤ 580 (≤ ~14,000/day) |
-| every slot on every frame (120 × 1 fps)  | 432,000 ✗   |
+| every slot on every frame (30 × 1 fps)   | 108,000 ✗   |
 
 So a few hours of demo per day is fine. For long development sessions, use the local emulator
 (`npm run emulator`), which has no quota.

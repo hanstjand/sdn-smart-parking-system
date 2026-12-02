@@ -2,8 +2,15 @@ import type { Aisle, Direction, Layout, LayoutSlot, Zone } from "../../src/featu
 
 export interface LotConfig {
   name: string;
-  /** Pairs of zone ids; each pair is one island of two back-to-back rows. */
-  islands: [string, string][];
+  /**
+   * Zone ids per island. A pair is two back-to-back rows (first opens north, second south);
+   * a single id is a one-row island that opens as `singleRowFacing` says.
+   */
+  islands: ([string, string] | [string])[];
+  /** Which aisle a one-row island opens to: "n" (above, default) or "s" (below). */
+  singleRowFacing?: "n" | "s";
+  /** Traffic direction of the bottom cross aisle: "e" (default) or "w". */
+  bottomAisleDir?: "e" | "w";
   slotsPerRow: number;
   slotsPerCamera: number;
   geometry?: Partial<Geometry>;
@@ -31,17 +38,28 @@ export function buildLayout(config: LotConfig): Layout {
 
   const rowLen = config.slotsPerRow * slotW;
   const innerX = pad + aisle;
-  const islandStep = aisle + 2 * slotH;
   const width = 2 * pad + 2 * aisle + rowLen;
-  const height = 2 * pad + (config.islands.length + 1) * aisle + config.islands.length * 2 * slotH;
+
+  // Top y of each island and of each cross aisle; one-row islands are half as tall.
+  const islandY: number[] = [];
+  const aisleY: number[] = [pad];
+  let y = pad + aisle;
+  for (const island of config.islands) {
+    islandY.push(y);
+    y += island.length * slotH;
+    aisleY.push(y);
+    y += aisle;
+  }
+  const height = y + pad;
 
   const aisles: Aisle[] = [
     { x: pad, y: pad, w: aisle, h: height - 2 * pad, dir: "n" },
     { x: width - pad - aisle, y: pad, w: aisle, h: height - 2 * pad, dir: "s" },
   ];
-  for (let i = 0; i <= config.islands.length; i++) {
-    aisles.push({ x: innerX, y: pad + i * islandStep, w: rowLen, h: aisle, dir: "e" });
-  }
+  aisleY.forEach((ay, i) => {
+    const dir = i === aisleY.length - 1 ? (config.bottomAisleDir ?? "e") : "e";
+    aisles.push({ x: innerX, y: ay, w: rowLen, h: aisle, dir });
+  });
 
   const zones: Zone[] = [];
   const slots: LayoutSlot[] = [];
@@ -65,9 +83,9 @@ export function buildLayout(config: LotConfig): Layout {
   };
 
   config.islands.forEach(([top, bottom], i) => {
-    const y = pad + aisle + i * islandStep;
-    addRow(top, y, "n");
-    addRow(bottom, y + slotH, "s");
+    if (bottom === undefined) return addRow(top, islandY[i], config.singleRowFacing ?? "n");
+    addRow(top, islandY[i], "n");
+    addRow(bottom, islandY[i] + slotH, "s");
   });
 
   return {

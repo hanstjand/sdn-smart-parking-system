@@ -80,7 +80,7 @@ the offline `demo-parksmart` project, so local development is unaffected.
 From `web/`:
 
 ```bash
-npm run seed       # → Seeded "NTUST Smart Parking": 6 zones, 120 slots, 24 cameras (…)
+npm run seed       # → Seeded ntust-main "NTUST Smart Parking": 3 zones, 30 slots, 6 cameras (…)
 npm run deploy     # checks .env → builds → deploys Hosting + Firestore rules
 ```
 
@@ -125,8 +125,8 @@ Expected output (Ctrl-C only stops following the logs):
 
 ```
 Firestore project parksmart-ntust
-Simulating 120 slots on 24 cameras every 10s (profile daily, 120 slots initialised). …
-22:41:10  1 changed | free 98/120 | target 18%
+Simulating 30 slots on 6 cameras every 10s (profile daily, 30 slots initialised). …
+22:41:10  1 changed | free 25/30 | target 18%
 ```
 
 Within ~10 s the web app turns green and red. `restart: unless-stopped` brings the simulator back
@@ -160,10 +160,11 @@ Detach with **Ctrl-P, Ctrl-Q**. Ctrl-C stops the simulator (Docker restarts it).
 Don't run `npm run simulate` from a laptop against the same project at the same time. Both would
 write the same slots.
 
-### Resize the parking lot
+### Add or resize a parking lot
 
-1. Edit `web/scripts/layout-config.ts` and run `npm run seed` (from `web/`, against the cloud project).
-2. Restart the simulator so it loads the new layout: `docker compose restart` on the server.
+1. Edit `web/scripts/layout-config.ts` (one entry per lot) and run `npm run seed` (from `web/`, against the cloud project).
+2. Restart the simulator so it loads the new layout: `docker compose restart` on the server. It simulates
+   the first lot in the config; add `--lot <id>` to the `simulate:cloud` script for another one.
 3. No redeploy of the web app is needed. It draws whatever layout is in Firestore.
 
 ### Hand over to the real inference servers
@@ -179,7 +180,7 @@ simulator with `docker compose down`. The web app needs no change.
 |---|---|
 | `npm run deploy` says "Not deploying" | Fix the listed `web/.env` values (section 2.3). |
 | App says "Firebase is not configured" | The site was built without `web/.env`. Fill it and `npm run deploy` again. |
-| App says "No parking layout found" | Run `npm run seed` against the cloud project (`VITE_USE_EMULATOR=false`). |
+| App says "No parking lots found" or "No parking lot …" | Run `npm run seed` against the cloud project (`VITE_USE_EMULATOR=false`). |
 | App shows "Missing or insufficient permissions" | Rules not deployed: `npm run deploy` (deploys `firestore:rules` too). |
 | Every slot grey on the live site | Simulator/inference not running or not reaching Firestore: check `docker compose logs`. Also check the viewing device's clock is set automatically. |
 | Some slots grey + "Data delayed" banner | Those cameras stopped reporting (expected after `down cam-…`, or a real link failure). |

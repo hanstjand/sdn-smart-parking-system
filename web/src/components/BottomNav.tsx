@@ -1,8 +1,8 @@
 import { NavLink } from "react-router";
 
 const ITEMS = [
-  { to: "/", label: "Home", icon: "M3 11l9-8 9 8M5 9.5V20h5v-6h4v6h5V9.5" },
-  { to: "/map", label: "Map", icon: "M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" },
+  { to: ".", label: "Home", icon: "M3 11l9-8 9 8M5 9.5V20h5v-6h4v6h5V9.5" },
+  { to: "map", label: "Map", icon: "M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" },
 ];
 
 export function BottomNav() {

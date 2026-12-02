@@ -26,17 +26,21 @@ ParkSmart web app (Vite + React PWA)                 ← frontend only, read-onl
 
 ## Web app design decisions
 
-- **No hard-coded lot.** The map is drawn from `layout/main`; resizing the lot means editing
+- **No hard-coded lots.** Each lot lives under `lots/{lotId}` (layout, slots, heartbeats); the map is
+  drawn from the lot document. Adding or resizing a lot means editing
   `web/scripts/layout-config.ts` and re-running `npm run seed`.
 - **Geometry and status are separate.** Inference servers only write small status documents;
   geometry is written once.
 - **Camera liveness drives "no data".** Slots whose camera has been silent > 30 s turn grey, so
   network faults from the SDN experiments are visible to end users instead of showing stale colours.
-- **One Firestore subscription for the whole app** (`ParkingProvider`), so navigating between
+- **One set of Firestore subscriptions per lot** (`LotsProvider` for the lot list, `ParkingProvider`
+  for the open lot), so navigating between
   pages does not re-read the collection.
 
-## Default lot
+## Lot `ntust-main` (the Unity lot)
 
-3 islands × 2 rows × 20 slots = **120 slots** in zones A–F, 5 slots per camera = **24 cameras**.
+Matches the Unity scene: zones A, B, C × 10 slots = **30 slots**, 5 slots per camera = **6 cameras**
+(`cam-01` … `cam-06` = CAM-A1, CAM-A2, CAM-B1, CAM-B2, CAM-C1, CAM-C2). As in Unity, each zone is a
+single row with an aisle above and below; cameras at the back (north), cars enter from the south.
 One-way loop: enter bottom-left, north on the left aisle, east along the cross aisles, south on the
 right aisle, exit bottom-right.

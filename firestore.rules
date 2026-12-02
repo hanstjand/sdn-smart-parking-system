@@ -3,19 +3,20 @@ rules_version = '2';
 // The web app only reads. All writes come from the inference servers and the
 // seed/simulator scripts, which use the Admin SDK (service account) and
 // therefore bypass these rules.
+//
+//   lots/{lotId}                         layout of one parking lot
+//   lots/{lotId}/slots/{slotId}          slot status
+//   lots/{lotId}/heartbeats/{serverId}   camera liveness
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /layout/{docId} {
+    match /lots/{lotId} {
       allow read: if true;
       allow write: if false;
-    }
-    match /slots/{slotId} {
-      allow read: if true;
-      allow write: if false;
-    }
-    match /heartbeats/{serverId} {
-      allow read: if true;
-      allow write: if false;
+
+      match /{subcollection}/{docId} {
+        allow read: if subcollection in ['slots', 'heartbeats'];
+        allow write: if false;
+      }
     }
   }
 }

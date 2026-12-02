@@ -7,11 +7,13 @@
 //   --profile <p>     "constant" (hold --occupancy) or "daily" (follow a weekday curve)
 //   --occupancy <o>   target occupancy for the constant profile (default 0.7)
 //   --tz <zone>       time zone of the lot for the daily profile (default Asia/Taipei)
+//   --lot <id>        which lot to simulate (default: the first lot in layout-config.ts)
 //   --server <id>     heartbeat document id (default "simulator")
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import { FieldValue } from "firebase-admin/firestore";
-import { COLLECTIONS, LAYOUT_DOC_ID, type Layout, type SlotStatus } from "../src/features/parking/types.ts";
+import { paths, type Layout, type SlotStatus } from "../src/features/parking/types.ts";
+import { DEFAULT_LOT_ID } from "./layout-config.ts";
 import { initDb } from "./lib/admin.ts";
 import { dailyOccupancy, nextStatus } from "./lib/traffic.ts";
 
@@ -23,6 +25,7 @@ const { values: args } = parseArgs({
     occupancy: { type: "string", default: "0.7" },
     tz: { type: "string", default: "Asia/Taipei" },
     server: { type: "string", default: "simulator" },
+    lot: { type: "string", default: DEFAULT_LOT_ID },
   },
 });
 const intervalMs = Number(args.interval) * 1000;
@@ -30,16 +33,17 @@ const rate = Number(args.rate);
 const target = () => (args.profile === "daily" ? dailyOccupancy(new Date(), args.tz) : Number(args.occupancy));
 
 const db = initDb();
-const layoutSnap = await db.collection(COLLECTIONS.layout).doc(LAYOUT_DOC_ID).get();
+const lotId = args.lot;
+const layoutSnap = await db.doc(paths.lot(lotId)).get();
 if (!layoutSnap.exists) {
-  console.error("No layout found. Run `npm run seed` first.");
+  console.error(`No layout found for lot "${lotId}". Add it to scripts/layout-config.ts and run "npm run seed".`);
   process.exit(1);
 }
 const layout = layoutSnap.data() as Layout;
 const cameras = [...new Set(layout.slots.map((s) => s.cameraId))].sort();
 const zoneIds = layout.zones.map((z) => z.id);
-const slotsRef = db.collection(COLLECTIONS.slots);
-const heartbeatRef = db.collection(COLLECTIONS.heartbeats).doc(args.server);
+const slotsRef = db.collection(paths.slots(lotId));
+const heartbeatRef = db.collection(paths.heartbeats(lotId)).doc(args.server);
 
 const state = new Map<string, SlotStatus>();
 const down = new Set<string>();
@@ -102,7 +106,7 @@ const missing = layout.slots.filter((s) => !state.has(s.id)).map((s) => s.id);
 for (const id of missing) state.set(id, Math.random() < target() ? "occupied" : "empty");
 await write(missing);
 console.log(
-  `Simulating ${layout.slots.length} slots on ${cameras.length} cameras every ${args.interval}s ` +
+  `Simulating lot ${lotId}: ${layout.slots.length} slots on ${cameras.length} cameras every ${args.interval}s ` +
     `(profile ${args.profile}, ${missing.length} slots initialised). Type "help" for commands.`,
 );
 

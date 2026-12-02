@@ -5,9 +5,10 @@ import { bestZone } from "../features/parking/summary.ts";
 import { useParking } from "../features/parking/useParking.tsx";
 import { OccupancyBar, ZoneCard } from "../features/parking/ZoneCard.tsx";
 import { DataGate, StaleBanner } from "../features/parking/DataGate.tsx";
+import { LotSwitcher } from "../features/parking/LotSwitcher.tsx";
 
 export function HomePage() {
-  const { layout, summary, now } = useParking();
+  const { summary, now } = useParking();
   const navigate = useNavigate();
   const best = summary ? bestZone(summary.zones) : null;
 
@@ -17,7 +18,7 @@ export function HomePage() {
         <img src="/icon.svg" alt="" className="size-10" />
         <div>
           <h1 className="text-xl font-bold leading-tight">ParkSmart</h1>
-          <p className="text-sm text-zinc-500">{layout?.name ?? "Smart parking"}</p>
+          <LotSwitcher className="text-sm text-zinc-500" />
         </div>
       </header>
 
@@ -45,7 +46,7 @@ export function HomePage() {
               </dl>
               <button
                 disabled={!best}
-                onClick={() => best && navigate(`/map?zone=${best.zoneId}`)}
+                onClick={() => best && navigate(`map?zone=${best.zoneId}`)}
                 className="mt-5 w-full rounded-2xl bg-brand py-3.5 font-semibold text-white transition hover:bg-brand/90 disabled:bg-zinc-300"
               >
                 {best ? `Find a spot · ${best.name} has ${best.available} free` : "No free spots right now"}

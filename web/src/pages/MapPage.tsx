@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { TransformComponent, TransformWrapper, type ReactZoomPanPinchRef } from "react-zoom-pan-pinch";
 import { DataGate, StaleBanner } from "../features/parking/DataGate.tsx";
+import { LotSwitcher } from "../features/parking/LotSwitcher.tsx";
 import { ParkingMap } from "../features/parking/ParkingMap.tsx";
 import { SlotSheet } from "../features/parking/SlotSheet.tsx";
 import { bestZone } from "../features/parking/summary.ts";
@@ -33,8 +34,11 @@ export function MapPage() {
   return (
     <main className="mx-auto flex h-dvh max-w-5xl flex-col px-3 pt-4 pb-[calc(4.5rem+env(safe-area-inset-bottom))]">
       <header className="mb-3 px-1">
-        <div className="flex items-baseline justify-between">
-          <h1 className="text-xl font-bold">Parking map</h1>
+        <div className="flex items-baseline justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold">Parking map</h1>
+            <LotSwitcher className="text-sm text-zinc-500" />
+          </div>
           {summary && (
             <p className="text-sm text-zinc-500">
               <span className="font-semibold text-brand tabular-nums">{summary.available}</span> of {summary.total} free

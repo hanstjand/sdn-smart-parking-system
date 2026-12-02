@@ -1,13 +1,21 @@
 // Shared by the web app and the Node scripts (seed / simulate), so keep this
 // file free of Firebase imports. See docs/INTEGRATION.md for the Firestore contract.
+//
+// Every parking lot is self-contained:
+//   lots/{lotId}                         the lot's Layout (name + map geometry)
+//   lots/{lotId}/slots/{slotId}          SlotState written by the inference servers
+//   lots/{lotId}/heartbeats/{serverId}   which of the lot's cameras are alive
 
-export const COLLECTIONS = {
-  layout: "layout",
-  slots: "slots",
-  heartbeats: "heartbeats",
-} as const;
+export const LOTS_COLLECTION = "lots";
 
-export const LAYOUT_DOC_ID = "main";
+export const paths = {
+  lot: (lotId: string) => `${LOTS_COLLECTION}/${lotId}`,
+  slots: (lotId: string) => `${LOTS_COLLECTION}/${lotId}/slots`,
+  heartbeats: (lotId: string) => `${LOTS_COLLECTION}/${lotId}/heartbeats`,
+};
+
+/** Lot ids appear in Firestore paths and URLs, so keep them simple. */
+export const LOT_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 
 /** Compass direction: which side a slot opens to, or which way traffic flows in an aisle. */
 export type Direction = "n" | "s" | "e" | "w";
@@ -44,7 +52,7 @@ export interface Entrance {
   label: string;
 }
 
-/** Static geometry, stored once in `layout/main`. Units are arbitrary (1 unit ≈ 10 cm). */
+/** One lot's static geometry, stored once in `lots/{lotId}`. Units are arbitrary (1 unit ≈ 10 cm). */
 export interface Layout {
   name: string;
   width: number;
@@ -55,7 +63,7 @@ export interface Layout {
   slots: LayoutSlot[];
 }
 
-/** What the inference server writes to `slots/{slotId}`. */
+/** What the inference server writes to `lots/{lotId}/slots/{slotId}`. */
 export type SlotStatus = "empty" | "occupied";
 
 /** A slot document after reading it from Firestore (timestamps as epoch ms). */

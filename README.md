@@ -34,7 +34,7 @@ data (zones, aisles with traffic direction, IN/OUT, zoom/pan), slot details, "Fi
 cd web
 npm install
 npm run emulator                              # terminal 1, keep running
-VITE_USE_EMULATOR=true npm run seed           # terminal 2, writes the 120-slot layout
+VITE_USE_EMULATOR=true npm run seed           # terminal 2, writes the 30-slot layout
 VITE_USE_EMULATOR=true npm run simulate       # terminal 2, fake camera data; type `help`
 VITE_USE_EMULATOR=true npm run dev            # terminal 3 → http://localhost:5173
 ```
@@ -81,9 +81,11 @@ docker compose logs -f            # one line per tick: changes, free slots, targ
 - **Behind a proxy:** uncomment the `https_proxy` lines in `web/compose.yaml`.
 - Restarts continue from the slot statuses already in Firestore; they don't reshuffle the lot.
 
-### Resize the parking lot
+### Add or resize a parking lot
 
-Edit `web/scripts/layout-config.ts` (zones, slots per row, slots per camera) and run `npm run seed`.
+Each lot is one entry in `web/scripts/layout-config.ts` (zones, slots per row, slots per camera). Add or
+edit an entry and run `npm run seed`. With more than one lot, the app shows a lot switcher; each lot has
+its own URL (`/ntust-main`, `/ntust-main/map`). Simulate a specific lot with `npm run simulate -- --lot <id>`.
 The app needs no changes.
 
 ### Scripts (in `web/`)
@@ -93,7 +95,7 @@ The app needs no changes.
 | `npm run dev`      | dev server |
 | `npm test`         | unit tests (summary logic, layout generator) |
 | `npm run build`    | type-check + production build to `web/dist` |
-| `npm run seed`     | write `layout/main`, remove slots no longer in the layout |
+| `npm run seed`     | write every lot to `lots/{lotId}`, remove slots no longer in a lot (`-- --remove-legacy` also deletes the pre-multi-lot `layout/`, `slots/`, `heartbeats/`) |
 | `npm run simulate` | stand-in for the inference servers (fast, for local demos) |
 | `npm run simulate:cloud` | 24/7 preset: daily occupancy curve, quota-friendly (used by Docker) |
 | `npm run emulator` | local Firestore emulator on port 8080 |

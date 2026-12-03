@@ -1,103 +1,171 @@
-import type { Aisle, Direction, Layout, LayoutSlot, Zone } from "../../src/features/parking/types.ts";
+import type { Layout, LayoutSlot, Point, Rect, Zone } from "../../src/features/parking/types.ts";
 
 export interface LotConfig {
+  /** Short name, e.g. "Lot 1". The app lists lots sorted by name. */
   name: string;
+  /** Building the lot serves; drawn on the map. */
+  building: string;
   /**
-   * Zone ids per island. A pair is two back-to-back rows (first opens north, second south);
-   * a single id is a one-row island that opens as `singleRowFacing` says.
+   * - "rows": one horizontal row per zone below the building, any number of zones
+   * - "l":    two zones around the building: bottom row, right column
+   * - "u":    three zones around the building: left column, top row, right column
    */
-  islands: ([string, string] | [string])[];
-  /** Which aisle a one-row island opens to: "n" (above, default) or "s" (below). */
-  singleRowFacing?: "n" | "s";
-  /** Traffic direction of the bottom cross aisle: "e" (default) or "w". */
-  bottomAisleDir?: "e" | "w";
-  slotsPerRow: number;
+  shape: "rows" | "l" | "u";
+  /** Zone ids in the order above. Cameras are numbered in the same order. */
+  zones: string[];
+  slotsPerZone: number;
   slotsPerCamera: number;
-  geometry?: Partial<Geometry>;
 }
 
-interface Geometry {
-  slotW: number;
-  slotH: number;
-  aisle: number;
-  pad: number;
-}
-
-const DEFAULT_GEOMETRY: Geometry = { slotW: 25, slotH: 50, aisle: 60, pad: 10 };
+/** Map width in layout units: the CSS pixels available on a 390 px wide phone. */
+const WIDTH = 358;
+/** Height of the maps where slots surround the building. */
+const SURROUND_HEIGHT = 410;
+/** Length of a vertical row of slots, whatever the number of slots in it. */
+const COLUMN_LENGTH = 300;
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
-/**
- * Builds a one-way loop lot: enter bottom-left, drive north up the left aisle,
- * east along the cross aisles, south down the right aisle, exit bottom-right.
- */
+type Drawing = Pick<Layout, "shape" | "location" | "height" | "buildings" | "lanes" | "entrances"> & { zones: Row[] };
+
+/** A zone before its slots are generated. */
+interface Row extends Rect {
+  label: Point;
+  compact?: boolean;
+  /** Axis the slots are laid out along. */
+  axis: "x" | "y";
+  /** Slot 01 is at the right / bottom end instead of the left / top. */
+  reversed?: boolean;
+}
+
 export function buildLayout(config: LotConfig): Layout {
-  const { slotW, slotH, aisle, pad } = { ...DEFAULT_GEOMETRY, ...config.geometry };
-  const zoneIds = config.islands.flat();
-  if (new Set(zoneIds).size !== zoneIds.length) throw new Error("Zone ids must be unique");
-
-  const rowLen = config.slotsPerRow * slotW;
-  const innerX = pad + aisle;
-  const width = 2 * pad + 2 * aisle + rowLen;
-
-  // Top y of each island and of each cross aisle; one-row islands are half as tall.
-  const islandY: number[] = [];
-  const aisleY: number[] = [pad];
-  let y = pad + aisle;
-  for (const island of config.islands) {
-    islandY.push(y);
-    y += island.length * slotH;
-    aisleY.push(y);
-    y += aisle;
+  if (new Set(config.zones).size !== config.zones.length) throw new Error("Zone ids must be unique");
+  const { zones: rows, ...drawing } = DRAW[config.shape](config);
+  if (rows.length !== config.zones.length) {
+    throw new Error(`Shape "${config.shape}" needs ${rows.length} zones, got ${config.zones.length}`);
   }
-  const height = y + pad;
-
-  const aisles: Aisle[] = [
-    { x: pad, y: pad, w: aisle, h: height - 2 * pad, dir: "n" },
-    { x: width - pad - aisle, y: pad, w: aisle, h: height - 2 * pad, dir: "s" },
-  ];
-  aisleY.forEach((ay, i) => {
-    const dir = i === aisleY.length - 1 ? (config.bottomAisleDir ?? "e") : "e";
-    aisles.push({ x: innerX, y: ay, w: rowLen, h: aisle, dir });
-  });
 
   const zones: Zone[] = [];
   const slots: LayoutSlot[] = [];
+  const n = config.slotsPerZone;
   let cameraCount = 0;
 
-  const addRow = (zoneId: string, y: number, facing: Direction) => {
-    zones.push({
-      id: zoneId,
-      name: `Zone ${zoneId}`,
-      x: innerX,
-      y,
-      w: rowLen,
-      h: slotH,
-      label: facing === "n" ? { x: innerX + 4, y: y - 10 } : { x: innerX + 4, y: y + slotH + 18 },
-    });
+  rows.forEach(({ axis, reversed, ...row }, z) => {
+    const zoneId = config.zones[z];
+    zones.push({ id: zoneId, name: `Zone ${zoneId}`, ...row });
     let cameraId = "";
-    for (let s = 0; s < config.slotsPerRow; s++) {
-      if (s % config.slotsPerCamera === 0) cameraId = `cam-${pad2(++cameraCount)}`;
-      slots.push({ id: `${zoneId}${pad2(s + 1)}`, zoneId, cameraId, facing, x: innerX + s * slotW, y, w: slotW, h: slotH });
+    for (let i = 0; i < n; i++) {
+      if (i % config.slotsPerCamera === 0) cameraId = `cam-${pad2(++cameraCount)}`;
+      const at = reversed ? n - 1 - i : i;
+      const rect =
+        axis === "x"
+          ? { x: row.x + (at * row.w) / n, y: row.y, w: row.w / n, h: row.h }
+          : { x: row.x, y: row.y + (at * row.h) / n, w: row.w, h: row.h / n };
+      slots.push({ id: `${zoneId}${pad2(i + 1)}`, zoneId, cameraId, ...rect });
     }
-  };
-
-  config.islands.forEach(([top, bottom], i) => {
-    if (bottom === undefined) return addRow(top, islandY[i], config.singleRowFacing ?? "n");
-    addRow(top, islandY[i], "n");
-    addRow(bottom, islandY[i] + slotH, "s");
   });
 
-  return {
-    name: config.name,
-    width,
-    height,
-    zones,
-    aisles,
-    entrances: [
-      { x: pad + aisle / 2, y: height - pad, kind: "in", label: "IN" },
-      { x: width - pad - aisle / 2, y: height - pad, kind: "out", label: "OUT" },
+  return { name: config.name, building: config.building, width: WIDTH, ...drawing, zones, slots };
+}
+
+const DRAW: Record<LotConfig["shape"], (config: LotConfig) => Drawing> = {
+  rows({ building, zones }) {
+    const pitch = 126; // heading + slots + lane
+    const top = 104.5;
+    const height = top + zones.length * pitch + 2.5;
+    return {
+      shape: zones.length === 1 ? "1 row" : `${zones.length} rows`,
+      location: building,
+      height,
+      buildings: [{ name: building, outline: corners({ x: 13, y: 16, w: 332, h: 53 }), label: { x: WIDTH / 2, y: 42.5 } }],
+      zones: zones.map((_, i) => ({
+        axis: "x",
+        x: 16.5,
+        y: top + i * pitch,
+        w: 325,
+        h: 62,
+        label: { x: 14, y: top + i * pitch - 10 },
+      })),
+      lanes: zones.map((_, i) => ({ points: [{ x: 12, y: top + 73 + i * pitch }, { x: 346, y: top + 73 + i * pitch }] })),
+      entrances: [
+        { x: 28, y: height - 16, kind: "in", label: "IN →" },
+        { x: 325, y: height - 16, kind: "out", label: "← OUT" },
+      ],
+    };
+  },
+
+  l: ({ building }) => ({
+    shape: "L-shape",
+    location: `L-shape around ${building}`,
+    height: SURROUND_HEIGHT,
+    buildings: [{ name: building, outline: corners({ x: 41, y: 38, w: 221, h: 279 }), label: { x: 151.5, y: 177.5 } }],
+    zones: [
+      { axis: "x", x: 16, y: 351.5, w: 230, h: 41, compact: true, label: { x: 9, y: 348 } },
+      { axis: "y", reversed: true, x: 310, y: 59.5, w: 43, h: COLUMN_LENGTH, compact: true, label: { x: 331.5, y: 33 } },
     ],
-    slots,
-  };
+    lanes: [
+      {
+        points: [
+          { x: 277, y: SURROUND_HEIGHT },
+          { x: 277, y: 332 },
+          { x: 19, y: 332 },
+          { x: 19, y: 18 },
+          { x: 295, y: 18 },
+          { x: 295, y: SURROUND_HEIGHT },
+        ],
+      },
+    ],
+    entrances: [
+      { x: 251, y: 400, kind: "out", label: "OUT" },
+      { x: 316, y: 397, kind: "in", label: "IN ↑" },
+    ],
+  }),
+
+  u: ({ building }) => ({
+    shape: "U-shape",
+    location: `U-shape around ${building}`,
+    height: SURROUND_HEIGHT,
+    buildings: [
+      {
+        name: building,
+        outline: [
+          { x: 85, y: 74 },
+          { x: 272, y: 74 },
+          { x: 272, y: 200 },
+          { x: 158, y: 200 },
+          { x: 158, y: 362 },
+          { x: 85, y: 362 },
+        ],
+        label: { x: 178.5, y: 137 },
+      },
+    ],
+    zones: [
+      { axis: "y", x: 4.5, y: 59.5, w: 43, h: COLUMN_LENGTH, compact: true, label: { x: 24, y: 51 } },
+      { axis: "x", reversed: true, x: 53, y: 5, w: 248, h: 41, compact: true, label: { x: 20, y: 25 } },
+      { axis: "y", reversed: true, x: 310.5, y: 59.5, w: 43, h: COLUMN_LENGTH, compact: true, label: { x: 331, y: 51 } },
+    ],
+    lanes: [
+      {
+        points: [
+          { x: 66, y: SURROUND_HEIGHT },
+          { x: 66, y: 56 },
+          { x: 292, y: 56 },
+          { x: 292, y: SURROUND_HEIGHT },
+        ],
+      },
+    ],
+    entrances: [
+      { x: 40, y: 397, kind: "out", label: "OUT ↓" },
+      { x: 313, y: 397, kind: "in", label: "IN ↑" },
+    ],
+  }),
+};
+
+function corners({ x, y, w, h }: Rect): Point[] {
+  return [
+    { x, y },
+    { x: x + w, y },
+    { x: x + w, y: y + h },
+    { x, y: y + h },
+  ];
 }

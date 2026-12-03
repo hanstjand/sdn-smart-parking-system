@@ -7,16 +7,19 @@
   --color-brand-soft: #dcfce7;
   --color-canvas: #f6f7f5;
 
-  /* Slot / availability states — used by the map, badges and zone bars */
+  /* Slot / availability states — used by the map, badges and occupancy bars */
   --color-free: #16a34a;
   --color-taken: #dc2626;
-  --color-unknown: #9ca3af;
+  --color-unknown: #71717a;
   --color-warn: #d97706;
 
   /* Map surface */
-  --color-asphalt: #374047;
   --color-curb: #262c31;
-  --color-marking: #f3f4f6;
+  --color-plate: #374047;
+  --color-lane: #a8873a;
+  --color-building: #a8917a;
+  --color-building-edge: #8c7b6b;
+  --color-caption: #d4d4d8;
 }
 
 html,

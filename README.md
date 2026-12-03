@@ -17,9 +17,10 @@ Put the proposal PDF in `docs/` too. The Unity project stays out of git (see `.g
 
 ## Web app
 
-Features: live availability summary with zone breakdown, a schematic map drawn from the layout
-data (zones, aisles with traffic direction, IN/OUT, zoom/pan), slot details, "Find a spot", and grey
-"no data" slots plus a warning banner when a camera stops reporting (e.g. during an SDN link failure).
+Features: a list of parking lots with live availability and a recommended lot, and a schematic map per
+lot drawn from the layout data (building, zones, lanes, IN/OUT) with a suggested free spot and spot
+details. Slots turn grey ("no data") and the lot shows which camera is offline when a camera stops
+reporting (e.g. during an SDN link failure).
 
 ### Requirements
 
@@ -34,15 +35,16 @@ data (zones, aisles with traffic direction, IN/OUT, zoom/pan), slot details, "Fi
 cd web
 npm install
 npm run emulator                              # terminal 1, keep running
-VITE_USE_EMULATOR=true npm run seed           # terminal 2, writes the 30-slot layout
+VITE_USE_EMULATOR=true npm run seed           # terminal 2, writes the three lots
 VITE_USE_EMULATOR=true npm run simulate       # terminal 2, fake camera data; type `help`
 VITE_USE_EMULATOR=true npm run dev            # terminal 3 → http://localhost:5173
 ```
 
 Or put `VITE_USE_EMULATOR=true` in `web/.env` once instead of prefixing each command.
 
-In the simulator, `down cam-03` makes A11–A15 turn grey in the app after 30 s; `up all` brings
-them back. `fill A` / `free all` force zones full or empty.
+In the simulator, `down cam-03` makes B01–B05 turn grey in the app after 30 s; `up all` brings
+them back. `fill A` / `free all` force zones full or empty. One simulator drives one lot (Lot 1 by
+default); run `npm run simulate -- --lot ntust-lot-2` and `--lot ntust-lot-3` in more terminals for the others.
 
 ### Run against real Firebase
 
@@ -83,9 +85,9 @@ docker compose logs -f            # one line per tick: changes, free slots, targ
 
 ### Add or resize a parking lot
 
-Each lot is one entry in `web/scripts/layout-config.ts` (zones, slots per row, slots per camera). Add or
-edit an entry and run `npm run seed`. With more than one lot, the app shows a lot switcher; each lot has
-its own URL (`/ntust-main`, `/ntust-main/map`). Simulate a specific lot with `npm run simulate -- --lot <id>`.
+Each lot is one entry in `web/scripts/layout-config.ts`: name, building, shape (`rows`, `l` or `u`), zones,
+slots per zone and slots per camera. Add or edit an entry and run `npm run seed`. The app lists every lot
+at `/`, and each lot's map has its own URL (`/ntust-main`). Simulate a specific lot with `npm run simulate -- --lot <id>`.
 The app needs no changes.
 
 ### Scripts (in `web/`)

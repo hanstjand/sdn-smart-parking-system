@@ -1,5 +1,5 @@
 import { memo } from "react";
-import type { Aisle, Direction, DisplayStatus, Layout, LayoutSlot } from "./types.ts";
+import type { DisplayStatus, Layout, LayoutSlot, Point, Zone } from "./types.ts";
 
 const SLOT_FILL: Record<DisplayStatus, string> = {
   empty: "var(--color-free)",
@@ -7,94 +7,101 @@ const SLOT_FILL: Record<DisplayStatus, string> = {
   unknown: "var(--color-unknown)",
 };
 
-const STATUS_LABEL: Record<DisplayStatus, string> = { empty: "available", occupied: "occupied", unknown: "no data" };
+const STATUS_LABEL: Record<DisplayStatus, string> = { empty: "free", occupied: "occupied", unknown: "no data" };
 
-const ROTATION: Record<Direction, number> = { e: 0, s: 90, w: 180, n: -90 };
+/** Gap between a slot's cell and its coloured rectangle, in layout units. */
+const INSET = 1.25;
 
-/** Space between direction arrows along an aisle, in layout units. */
-const ARROW_SPACING = 170;
+const toPoints = (points: Point[]) => points.map((p) => `${p.x},${p.y}`).join(" ");
 
 interface ParkingMapProps {
   layout: Layout;
   statuses: ReadonlyMap<string, DisplayStatus>;
-  focusZone: string | null;
-  selectedSlotId: string | null;
+  selectedSlotId: string | undefined;
   onSelectSlot: (id: string) => void;
 }
 
-/** Schematic top-down plan drawn purely from `layout`, so any lot size renders without code changes. */
-export const ParkingMap = memo(function ParkingMap({ layout, statuses, focusZone, selectedSlotId, onSelectSlot }: ParkingMapProps) {
-  const slotsByZone = Map.groupBy(layout.slots, (s) => s.zoneId);
-
+/** Schematic top-down plan drawn purely from `layout`, so any lot renders without code changes. */
+export function ParkingMap({ layout, statuses, selectedSlotId, onSelectSlot }: ParkingMapProps) {
   return (
     <svg
       viewBox={`0 0 ${layout.width} ${layout.height}`}
-      width="100%"
-      height="100%"
       role="group"
       aria-label={`${layout.name} map`}
-      className="select-none"
+      className="block h-auto max-h-full w-full rounded-3xl bg-curb select-none"
     >
-      <rect width={layout.width} height={layout.height} rx={10} fill="var(--color-curb)" />
-      {layout.aisles.map((aisle, i) => (
-        <AisleShape key={i} aisle={aisle} />
-      ))}
-
-      {layout.zones.map((zone) => (
-        <g key={zone.id} id={`zone-${zone.id}`} opacity={focusZone && focusZone !== zone.id ? 0.35 : 1}>
-          <rect x={zone.x} y={zone.y} width={zone.w} height={zone.h} fill="var(--color-curb)" />
-          <text x={zone.label.x} y={zone.label.y} fontSize={11} fontWeight={700} fill="var(--color-marking)">
-            {zone.name}
-          </text>
-          {(slotsByZone.get(zone.id) ?? []).map((slot) => (
-            <Slot
-              key={slot.id}
-              slot={slot}
-              status={statuses.get(slot.id) ?? "unknown"}
-              selected={slot.id === selectedSlotId}
-              onSelect={onSelectSlot}
-            />
-          ))}
-        </g>
-      ))}
-
-      {layout.entrances.map((e) => (
-        <g key={e.label} transform={`translate(${e.x} ${e.y - 14})`}>
-          <rect x={-20} y={-9} width={40} height={18} rx={9} fill={e.kind === "in" ? "var(--color-brand)" : "#18181b"} />
-          <text textAnchor="middle" dy={3.5} fontSize={10} fontWeight={700} fill="#fff">
-            {e.label}
-          </text>
-        </g>
+      <MapBackground layout={layout} />
+      {layout.slots.map((slot) => (
+        <Slot
+          key={slot.id}
+          slot={slot}
+          status={statuses.get(slot.id) ?? "unknown"}
+          selected={slot.id === selectedSlotId}
+          onSelect={onSelectSlot}
+        />
       ))}
     </svg>
   );
-});
+}
 
-function AisleShape({ aisle }: { aisle: Aisle }) {
-  const horizontal = aisle.dir === "e" || aisle.dir === "w";
-  const length = horizontal ? aisle.w : aisle.h;
-  const count = Math.max(1, Math.floor(length / ARROW_SPACING));
-  const arrows = Array.from({ length: count }, (_, i) => {
-    const along = ((i + 0.5) * length) / count;
-    return horizontal ? [aisle.x + along, aisle.y + aisle.h / 2] : [aisle.x + aisle.w / 2, aisle.y + along];
-  });
-
+const MapBackground = memo(function MapBackground({ layout }: { layout: Layout }) {
   return (
     <>
-      <rect x={aisle.x} y={aisle.y} width={aisle.w} height={aisle.h} fill="var(--color-asphalt)" />
-      {arrows.map(([x, y], i) => (
-        <path
+      {layout.lanes?.map((lane, i) => (
+        <polyline
           key={i}
-          d="M-9 0H7M2-5l5 5-5 5"
-          transform={`translate(${x} ${y}) rotate(${ROTATION[aisle.dir]})`}
+          points={toPoints(lane.points)}
           fill="none"
-          stroke="var(--color-marking)"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          opacity={0.55}
+          stroke="var(--color-lane)"
+          strokeWidth={1.5}
+          strokeDasharray="5 4"
         />
       ))}
+      {layout.buildings?.map((b) => (
+        <g key={b.name}>
+          <polygon
+            points={toPoints(b.outline)}
+            fill="var(--color-building)"
+            stroke="var(--color-building-edge)"
+            strokeWidth={3}
+            strokeLinejoin="round"
+          />
+          <text x={b.label.x} y={b.label.y} dy="0.35em" textAnchor="middle" fontSize={12} fontWeight={700} fill="#fff">
+            {b.name}
+          </text>
+        </g>
+      ))}
+      {layout.zones.map((zone) =>
+        zone.compact ? (
+          <text key={zone.id} x={zone.label.x} y={zone.label.y} dy="0.35em" textAnchor="middle" fontSize={11} fontWeight={700} fill="#fff">
+            {zone.id}
+          </text>
+        ) : (
+          <ZoneHeading key={zone.id} zone={zone} slots={layout.slots.filter((s) => s.zoneId === zone.id)} />
+        ),
+      )}
+      {layout.entrances.map((e) => (
+        <text key={e.label} x={e.x} y={e.y} dy="0.35em" textAnchor="middle" fontSize={11} fontWeight={600} fill="#fff">
+          {e.label}
+        </text>
+      ))}
+    </>
+  );
+});
+
+function ZoneHeading({ zone, slots }: { zone: Zone; slots: LayoutSlot[] }) {
+  const cameras = [...Map.groupBy(slots, (s) => s.cameraId)].map(
+    ([camera, seen]) => `${camera} (${seen[0].id}–${seen.at(-1)!.id.slice(zone.id.length)})`,
+  );
+  return (
+    <>
+      <rect x={zone.x - 4.5} y={zone.y - 4.5} width={zone.w + 9} height={zone.h + 9} rx={7} fill="var(--color-plate)" />
+      <text x={zone.label.x} y={zone.label.y} fontSize={13} fontWeight={700} fill="#fff">
+        {zone.name}
+      </text>
+      <text x={zone.x + zone.w + 2.5} y={zone.label.y} textAnchor="end" fontSize={11} fill="var(--color-caption)">
+        {cameras.join(" · ")}
+      </text>
     </>
   );
 }
@@ -107,40 +114,38 @@ interface SlotProps {
 }
 
 const Slot = memo(function Slot({ slot, status, selected, onSelect }: SlotProps) {
-  const inset = 1.5;
-  // Wheel stop sits at the back of the bay, opposite the side the slot opens to.
-  const stopY = slot.facing === "n" ? slot.y + slot.h - 7 : slot.y + 4.5;
+  const centerX = slot.x + slot.w / 2;
+  // Deep bays carry their number at the open end, shallow ones in the middle.
+  const textY = slot.h >= 50 ? slot.y + slot.h - 11 : slot.y + slot.h / 2;
 
   return (
     <g
       role="button"
       tabIndex={0}
-      aria-label={`Slot ${slot.id}, ${STATUS_LABEL[status]}`}
-      className="cursor-pointer outline-none focus-visible:[&>rect:first-child]:stroke-white"
+      aria-label={`Spot ${slot.id}, ${STATUS_LABEL[status]}`}
+      aria-pressed={selected}
+      className="group cursor-pointer outline-none"
       onClick={() => onSelect(slot.id)}
-      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onSelect(slot.id)}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault(); // Space would scroll the page
+        onSelect(slot.id);
+      }}
     >
+      {/* Invisible full cell, so the gaps between slots are tappable too */}
+      <rect x={slot.x} y={slot.y} width={slot.w} height={slot.h} fill="transparent" />
       <rect
-        x={slot.x + inset}
-        y={slot.y + inset}
-        width={slot.w - inset * 2}
-        height={slot.h - inset * 2}
-        rx={3}
+        x={slot.x + INSET}
+        y={slot.y + INSET}
+        width={slot.w - INSET * 2}
+        height={slot.h - INSET * 2}
+        rx={3.5}
         fill={SLOT_FILL[status]}
-        stroke={selected ? "#fff" : "none"}
-        strokeWidth={2}
+        strokeWidth={2.5}
+        className={selected ? "stroke-white" : "group-focus-visible:stroke-amber-300"}
       />
-      <rect x={slot.x + 5} y={stopY} width={slot.w - 10} height={2.5} rx={1} fill="#000" opacity={0.25} />
-      <text
-        x={slot.x + slot.w / 2}
-        y={slot.y + slot.h / 2 + 2.5}
-        textAnchor="middle"
-        fontSize={7}
-        fontWeight={600}
-        fill="#fff"
-        pointerEvents="none"
-      >
-        {slot.id}
+      <text x={centerX} y={textY} dy="0.35em" textAnchor="middle" fontSize={9.5} fontWeight={700} fill="#fff" pointerEvents="none">
+        {slot.id.slice(slot.zoneId.length)}
       </text>
     </g>
   );

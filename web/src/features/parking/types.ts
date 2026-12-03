@@ -17,12 +17,12 @@ export const paths = {
 /** Lot ids appear in Firestore paths and URLs, so keep them simple. */
 export const LOT_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 
-/** Compass direction: which side a slot opens to, or which way traffic flows in an aisle. */
-export type Direction = "n" | "s" | "e" | "w";
-
-export interface Rect {
+export interface Point {
   x: number;
   y: number;
+}
+
+export interface Rect extends Point {
   w: number;
   h: number;
 }
@@ -31,34 +31,51 @@ export interface LayoutSlot extends Rect {
   id: string;
   zoneId: string;
   cameraId: string;
-  facing: Direction;
 }
 
 export interface Zone extends Rect {
   id: string;
   name: string;
-  /** Where the zone name is drawn (in the aisle its slots open to). */
-  label: { x: number; y: number };
+  label: Point;
+  /** Only the zone letter is drawn, centred on `label`. Otherwise the zone gets a full heading and a backing plate. */
+  compact?: boolean;
 }
 
-export interface Aisle extends Rect {
-  dir: Direction;
+export interface Building {
+  name: string;
+  outline: Point[];
+  label: Point;
 }
 
-export interface Entrance {
-  x: number;
-  y: number;
+/** Dashed centre line of a driving lane. */
+export interface Lane {
+  points: Point[];
+}
+
+export interface Entrance extends Point {
   kind: "in" | "out";
   label: string;
 }
 
-/** One lot's static geometry, stored once in `lots/{lotId}`. Units are arbitrary (1 unit ≈ 10 cm). */
+/**
+ * One lot's static description and map geometry, stored once in `lots/{lotId}`. Map units are
+ * arbitrary; the builder uses CSS pixels on a phone. Optional fields are missing from lots
+ * seeded before the app had a lot list.
+ */
 export interface Layout {
+  /** Short name, e.g. "Lot 1". */
   name: string;
+  /** The building it serves, e.g. "Building 1". */
+  building?: string;
+  /** e.g. "3 rows", "L-shape". */
+  shape?: string;
+  /** Where it is relative to the building, e.g. "L-shape around Building 3". */
+  location?: string;
   width: number;
   height: number;
   zones: Zone[];
-  aisles: Aisle[];
+  buildings?: Building[];
+  lanes?: Lane[];
   entrances: Entrance[];
   slots: LayoutSlot[];
 }

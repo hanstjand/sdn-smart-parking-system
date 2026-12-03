@@ -1,151 +1,91 @@
-import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
-import { TransformComponent, TransformWrapper, type ReactZoomPanPinchRef } from "react-zoom-pan-pinch";
-import { DataGate, StaleBanner } from "../features/parking/DataGate.tsx";
-import { LotSwitcher } from "../features/parking/LotSwitcher.tsx";
+import { useState } from "react";
+import { Link, useParams } from "react-router";
+import { Notice } from "../components/Notice.tsx";
+import { LEVELS } from "../features/parking/levels.ts";
 import { ParkingMap } from "../features/parking/ParkingMap.tsx";
-import { SlotSheet } from "../features/parking/SlotSheet.tsx";
-import { bestZone } from "../features/parking/summary.ts";
-import { useParking } from "../features/parking/useParking.tsx";
+import { SpotPanel } from "../features/parking/SpotPanel.tsx";
+import { useLots, type Lot } from "../features/parking/useLots.tsx";
 
 export function MapPage() {
-  const { layout, statuses, states, summary, now } = useParking();
-  const [params, setParams] = useSearchParams();
-  const zone = params.get("zone");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const zoom = useRef<ReactZoomPanPinchRef>(null);
-  const hasLayout = Boolean(layout);
-
-  const setZone = (id: string | null) => setParams(id ? { zone: id } : {}, { replace: true });
-
-  // Zoom to the chosen zone (or back out to the whole lot) whenever it changes.
-  useEffect(() => {
-    if (!hasLayout) return;
-    const t = setTimeout(() => {
-      if (zone) void zoom.current?.zoomToElement(`zone-${zone}`, { maxScale: 4, animationTime: 400 });
-      else void zoom.current?.resetTransform(400);
-    }, 50);
-    return () => clearTimeout(t);
-  }, [zone, hasLayout]);
-
-  const selected = layout?.slots.find((s) => s.id === selectedId) ?? null;
-  const best = summary ? bestZone(summary.zones) : null;
+  const { lotId } = useParams();
+  const { lots, error, now } = useLots();
+  const lot = lots?.find((l) => l.id === lotId);
 
   return (
-    <main className="mx-auto flex h-dvh max-w-5xl flex-col px-3 pt-4 pb-[calc(4.5rem+env(safe-area-inset-bottom))]">
-      <header className="mb-3 px-1">
-        <div className="flex items-baseline justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-xl font-bold">Parking map</h1>
-            <LotSwitcher className="text-sm text-zinc-500" />
-          </div>
-          {summary && (
-            <p className="text-sm text-zinc-500">
-              <span className="font-semibold text-brand tabular-nums">{summary.available}</span> of {summary.total} free
-            </p>
-          )}
+    <main className="mx-auto max-w-md px-4 pt-6 pb-10 lg:max-w-4xl">
+      <header className="flex items-center gap-2.5">
+        <Link
+          to="/"
+          aria-label="Back to parking lots"
+          className="flex size-11.5 shrink-0 items-center justify-center rounded-[14px] border border-zinc-200 bg-white hover:border-zinc-300 focus-visible:outline-2 focus-visible:outline-brand"
+        >
+          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14.5 6.5L9 12l5.5 5.5" />
+          </svg>
+        </Link>
+        <div className="min-w-0 flex-1">
+          {lot && <p className="text-[13px] leading-4.5 text-zinc-600">{[lot.layout.name, lot.layout.location].filter(Boolean).join(" · ")}</p>}
+          <h1 className="text-xl leading-6 font-bold">Parking map</h1>
         </div>
-        <div className="mt-2 flex gap-4 text-xs text-zinc-600">
-          <LegendDot className="bg-free" label="Available" />
-          <LegendDot className="bg-taken" label="Occupied" />
-          <LegendDot className="bg-unknown" label="No data" />
-        </div>
+        {lot?.summary && <FreeCount summary={lot.summary} />}
       </header>
 
-      <DataGate>
-        {layout && summary && (
-          <>
-            <div className="-mx-3 mb-3 flex gap-2 overflow-x-auto px-3 pb-1" role="tablist" aria-label="Zones">
-              <ZoneChip active={!zone} onClick={() => setZone(null)} label="All" />
-              {summary.zones.map((z) => (
-                <ZoneChip
-                  key={z.zoneId}
-                  active={zone === z.zoneId}
-                  onClick={() => setZone(zone === z.zoneId ? null : z.zoneId)}
-                  label={z.zoneId}
-                  free={z.available}
-                />
-              ))}
-            </div>
-
-            <div className="mb-3 empty:hidden">
-              <StaleBanner summary={summary} />
-            </div>
-
-            <div className="relative min-h-0 flex-1 overflow-hidden rounded-3xl bg-curb">
-              <TransformWrapper ref={zoom} minScale={1} maxScale={6} doubleClick={{ mode: "zoomIn" }} centerOnInit>
-                <TransformComponent wrapperStyle={{ width: "100%", height: "100%" }} contentStyle={{ width: "100%", height: "100%" }}>
-                  <ParkingMap
-                    layout={layout}
-                    statuses={statuses}
-                    focusZone={zone}
-                    selectedSlotId={selectedId}
-                    onSelectSlot={setSelectedId}
-                  />
-                </TransformComponent>
-              </TransformWrapper>
-
-              <div className="absolute right-3 bottom-3 flex flex-col overflow-hidden rounded-xl bg-white shadow-md">
-                <MapButton label="Zoom in" onClick={() => zoom.current?.zoomIn()} d="M12 5v14M5 12h14" />
-                <MapButton label="Zoom out" onClick={() => zoom.current?.zoomOut()} d="M5 12h14" />
-                <MapButton label="Show whole lot" onClick={() => setZone(null)} d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-              </div>
-
-              <button
-                disabled={!best}
-                onClick={() => best && setZone(best.zoneId)}
-                className="absolute bottom-3 left-3 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-md disabled:bg-zinc-400"
-              >
-                {best ? "Find a spot" : "Lot full"}
-              </button>
-            </div>
-
-            <SlotSheet
-              slot={selected}
-              zoneName={layout.zones.find((z) => z.id === selected?.zoneId)?.name ?? ""}
-              status={(selected && statuses.get(selected.id)) || "unknown"}
-              state={selected ? states.get(selected.id) : undefined}
-              now={now}
-              onClose={() => setSelectedId(null)}
-            />
-          </>
-        )}
-      </DataGate>
+      {error ? (
+        <div className="mt-4">
+          <Notice tone="error">Can't load parking data: {error}</Notice>
+        </div>
+      ) : lots === undefined || (lot && !lot.summary) ? (
+        <div className="mt-11 h-96 animate-pulse rounded-3xl bg-zinc-200" aria-busy="true" aria-label="Loading" />
+      ) : lot ? (
+        <LotMap key={lot.id} lot={lot} now={now} />
+      ) : (
+        <div className="mt-4">
+          <Notice>
+            There is no parking lot <code className="font-mono">{lotId}</code>.{" "}
+            <Link to="/" className="font-medium text-brand underline">
+              See all parking lots
+            </Link>
+          </Notice>
+        </div>
+      )}
     </main>
+  );
+}
+
+function FreeCount({ summary }: { summary: NonNullable<Lot["summary"]> }) {
+  if (summary.level === "unknown") return <p className="shrink-0 text-[13px] text-zinc-600">No live data</p>;
+  return (
+    <p className="shrink-0 text-[13px] text-zinc-600">
+      <span className={`font-bold tabular-nums ${LEVELS[summary.level].countClass}`}>{summary.available}</span> of {summary.total} free
+    </p>
+  );
+}
+
+function LotMap({ lot, now }: { lot: Lot; now: number }) {
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  // Until the driver taps a spot, suggest the first free one (and the next one if it gets taken).
+  const selected = lot.layout.slots.find((s) => (pickedId ? s.id === pickedId : lot.statuses.get(s.id) === "empty"));
+
+  return (
+    <>
+      <div className="mt-3 mb-2.5 flex gap-4 px-1 text-[13px] leading-4.5 text-zinc-700">
+        <LegendDot className="bg-free" label="Free" />
+        <LegendDot className="bg-taken" label="Occupied" />
+        <LegendDot className="bg-zinc-400" label="No data" />
+      </div>
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
+        <ParkingMap layout={lot.layout} statuses={lot.statuses} selectedSlotId={selected?.id} onSelectSlot={setPickedId} />
+        <SpotPanel lot={lot} slot={selected} now={now} />
+      </div>
+    </>
   );
 }
 
 function LegendDot({ className, label }: { className: string; label: string }) {
   return (
     <span className="flex items-center gap-1.5">
-      <span className={`size-2.5 rounded-sm ${className}`} />
+      <span className={`size-2.5 rounded-[3px] ${className}`} />
       {label}
     </span>
-  );
-}
-
-function ZoneChip({ active, onClick, label, free }: { active: boolean; onClick: () => void; label: string; free?: number }) {
-  return (
-    <button
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${
-        active ? "border-brand bg-brand text-white" : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300"
-      }`}
-    >
-      {label}
-      {free !== undefined && <span className={`ml-1.5 tabular-nums ${active ? "text-white/80" : "text-free"}`}>{free}</span>}
-    </button>
-  );
-}
-
-function MapButton({ label, onClick, d }: { label: string; onClick: () => void; d: string }) {
-  return (
-    <button aria-label={label} title={label} onClick={onClick} className="p-2.5 text-zinc-700 hover:bg-zinc-100">
-      <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d={d} />
-      </svg>
-    </button>
   );
 }

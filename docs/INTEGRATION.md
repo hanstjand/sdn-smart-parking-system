@@ -11,9 +11,9 @@ lots/{lotId}/slots/{slotId}          ← written by inference servers when a slo
 lots/{lotId}/heartbeats/{serverId}   ← written by inference servers every cycle (which cameras are alive)
 ```
 
-Lot ids come from `web/scripts/layout-config.ts` (currently `ntust-main`, the Unity lot). Slot ids
+Lot ids come from `web/scripts/layout-config.ts` (`ntust-main` is the Unity lot; `ntust-lot-2` and `ntust-lot-3` are the other two). Slot ids
 (`A01`) and camera ids (`cam-01`) only need to be unique **within** a lot, so every lot can number
-its cameras from `cam-01`. In the app, each lot has its own URL: `/{lotId}` and `/{lotId}/map`.
+its cameras from `cam-01`. In the app, each lot's map has its own URL: `/{lotId}`.
 
 The web app is read-only (`firestore.rules`). Writers use the Firebase **Admin SDK** with a
 service account key, which bypasses the rules.
@@ -21,22 +21,22 @@ service account key, which bypasses the rules.
 ## 1. `lots/{lotId}`: the lot (read it, don't write it)
 
 Created by `web/scripts/seed-layout.ts` from `web/scripts/layout-config.ts`. The web app uses it to
-draw the map (`x`, `y`, `w`, `h`, aisles, entrances). Inference servers can read it at startup to
+draw the map (`x`, `y`, `w`, `h`, buildings, lanes, entrances). Inference servers can read it at startup to
 learn which slots each camera covers:
 
 ```jsonc
 // lots/ntust-main
 {
-  "name": "NTUST Smart Parking",
+  "name": "Lot 1", "building": "Building 1", "shape": "3 rows", "location": "Building 1",
   "slots": [
-    { "id": "A01", "zoneId": "A", "cameraId": "cam-01", "x": 70, "y": 70, "w": 25, "h": 50, "facing": "s" },
+    { "id": "A01", "zoneId": "A", "cameraId": "cam-01", "x": 16.5, "y": 104.5, "w": 32.5, "h": 62 },
     // ... 30 slots (A01–C10), 5 per camera, cameras cam-01 … cam-06
   ],
-  "zones": [...], "aisles": [...], "entrances": [...], "width": 390, "height": 410
+  "zones": [...], "buildings": [...], "lanes": [...], "entrances": [...], "width": 358, "height": 485
 }
 ```
 
-Slots of one camera are numbered left to right: `cam-01` → `A01`–`A05`, `cam-02` → `A06`–`A10`, …
+In `ntust-main`, slots of one camera are numbered left to right: `cam-01` → `A01`–`A05`, `cam-02` → `A06`–`A10`, …
 
 ## 2. `lots/{lotId}/slots/{slotId}`: slot status
 

@@ -3,10 +3,14 @@ import type { DisplayStatus, Layout, LayoutSlot, SlotState } from "./types.ts";
 /** A camera that has not reported for this long is treated as offline. */
 export const STALE_AFTER_MS = 30_000;
 
-/** Below this share of free slots the lot is "almost full". */
-export const ALMOST_FULL_RATIO = 0.1;
+/** A camera that went quiet this recently is probably waiting for the SDN controller to find a new path. */
+export const REROUTING_FOR_MS = 120_000;
 
-export type AvailabilityLevel = "available" | "almost-full" | "full" | "unknown";
+/** At or below this share of free slots the lot is "almost full". */
+export const ALMOST_FULL_RATIO = 0.2;
+
+/** `partial` = some slots have no data, so the number of free slots is a lower bound. */
+export type AvailabilityLevel = "available" | "almost-full" | "full" | "partial" | "unknown";
 
 export interface Counts {
   total: number;
@@ -15,21 +19,22 @@ export interface Counts {
   unknown: number;
 }
 
-export interface ZoneSummary extends Counts {
-  zoneId: string;
-  name: string;
-}
-
 export interface LotSummary extends Counts {
   level: AvailabilityLevel;
-  zones: ZoneSummary[];
-  staleCameras: string[];
+  cameraCount: number;
+  offlineCameras: string[];
+  /** Every offline camera went quiet only recently. */
+  rerouting: boolean;
   /** Most recent time any camera reported, or null if none ever did. */
   lastUpdated: number | null;
 }
 
 export function isCameraStale(lastSeen: number | undefined, now: number): boolean {
   return lastSeen === undefined || now - lastSeen > STALE_AFTER_MS;
+}
+
+export function isRerouting(lastSeen: number | undefined, now: number): boolean {
+  return lastSeen !== undefined && isCameraStale(lastSeen, now) && now - lastSeen <= REROUTING_FOR_MS;
 }
 
 export function resolveStatus(
@@ -42,22 +47,11 @@ export function resolveStatus(
   return state.status;
 }
 
-export function availabilityLevel(counts: Counts): AvailabilityLevel {
-  if (counts.total === 0 || counts.unknown === counts.total) return "unknown";
-  if (counts.available === 0) return "full";
-  if (counts.available / counts.total < ALMOST_FULL_RATIO) return "almost-full";
-  return "available";
-}
-
-function emptyCounts(): Counts {
-  return { total: 0, available: 0, occupied: 0, unknown: 0 };
-}
-
-function addStatus(counts: Counts, status: DisplayStatus) {
-  counts.total++;
-  if (status === "empty") counts.available++;
-  else if (status === "occupied") counts.occupied++;
-  else counts.unknown++;
+export function availabilityLevel({ total, available, unknown }: Counts): AvailabilityLevel {
+  if (unknown === total) return "unknown";
+  if (unknown > 0) return "partial";
+  if (available === 0) return "full";
+  return available / total <= ALMOST_FULL_RATIO ? "almost-full" : "available";
 }
 
 export function summarize(
@@ -66,37 +60,37 @@ export function summarize(
   cameraLastSeen: ReadonlyMap<string, number>,
   now: number,
 ): LotSummary {
-  const lot = emptyCounts();
-  const zones = new Map<string, ZoneSummary>(
-    layout.zones.map((z) => [z.id, { zoneId: z.id, name: z.name, ...emptyCounts() }]),
-  );
-  const cameras = new Set<string>();
-
+  const counts: Counts = { total: layout.slots.length, available: 0, occupied: 0, unknown: 0 };
   for (const slot of layout.slots) {
     const status = statuses.get(slot.id) ?? "unknown";
-    addStatus(lot, status);
-    const zone = zones.get(slot.zoneId);
-    if (zone) addStatus(zone, status);
-    cameras.add(slot.cameraId);
+    if (status === "empty") counts.available++;
+    else if (status === "occupied") counts.occupied++;
+    else counts.unknown++;
   }
 
-  const staleCameras = [...cameras].filter((c) => isCameraStale(cameraLastSeen.get(c), now)).sort();
-  const seen = [...cameraLastSeen.values()];
+  const cameras = [...new Set(layout.slots.map((s) => s.cameraId))].sort();
+  const offlineCameras = cameras.filter((c) => isCameraStale(cameraLastSeen.get(c), now));
+  const seen = cameras.flatMap((c) => cameraLastSeen.get(c) ?? []);
 
   return {
-    ...lot,
-    level: availabilityLevel(lot),
-    zones: [...zones.values()],
-    staleCameras,
+    ...counts,
+    level: availabilityLevel(counts),
+    cameraCount: cameras.length,
+    offlineCameras,
+    rerouting: offlineCameras.length > 0 && offlineCameras.every((c) => isRerouting(cameraLastSeen.get(c), now)),
     lastUpdated: seen.length ? Math.max(...seen) : null,
   };
 }
 
-/** The zone with the most free slots (first one wins a tie), or null if nothing is free. */
-export function bestZone(zones: readonly ZoneSummary[]): ZoneSummary | null {
-  let best: ZoneSummary | null = null;
-  for (const z of zones) {
-    if (z.available > 0 && (!best || z.available > best.available)) best = z;
+/**
+ * Id of the lot to send a driver to: the most free slots among lots that have complete data
+ * and are not almost full (first one wins a tie). Null if no lot qualifies.
+ */
+export function recommendedLot(lots: readonly { id: string; summary: LotSummary | null }[]): string | null {
+  let best: { id: string; available: number } | null = null;
+  for (const { id, summary } of lots) {
+    if (summary?.level !== "available") continue;
+    if (!best || summary.available > best.available) best = { id, available: summary.available };
   }
-  return best;
+  return best?.id ?? null;
 }

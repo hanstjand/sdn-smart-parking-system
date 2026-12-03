@@ -80,15 +80,18 @@ the offline `demo-parksmart` project, so local development is unaffected.
 From `web/`:
 
 ```bash
-npm run seed       # → Seeded ntust-main "NTUST Smart Parking": 3 zones, 30 slots, 6 cameras (…)
+npm run seed       # → Seeded ntust-main "Lot 1": 3 zones, 30 slots, 6 cameras (…), then Lot 2 and Lot 3
 npm run deploy     # checks .env → builds → deploys Hosting + Firestore rules
 ```
 
 `npm run deploy` refuses to run if `web/.env` still points to the emulator or is missing config, because
 these values are baked into the bundle at build time. On success it prints the **Hosting URL**.
 
-Open it. You should see the parking map with every slot **grey ("No data")**. That is correct: the
-layout exists, but nothing is reporting slot statuses yet. Section 5 fixes that.
+Open it. You should see the list of lots, each marked **"No data"**. That is correct: the
+layouts exist, but nothing is reporting slot statuses yet. Section 5 fixes that for Lot 1.
+
+Updating a site from before the lot list existed? Run `npm run deploy` first and `npm run seed` second:
+the old app can't draw the new layouts, but the new app can draw the old one.
 
 On a phone, open the URL and choose **Add to Home Screen** to install it as an app.
 
@@ -151,7 +154,7 @@ If the server needs a proxy for internet access, uncomment the `https_proxy` lin
 
 ```bash
 docker attach parksmart-simulator     # on the server
-down cam-03                           # A11–A15 turn grey in the app within 30 s, warning banner appears
+down cam-03                           # B01–B05 turn grey in the app within 30 s, the lot shows "1 camera offline"
 up all                                # back to normal within ~10 s
 fill A / free A                       # force a zone full / empty (drifts back over time)
 ```
@@ -164,7 +167,8 @@ write the same slots.
 
 1. Edit `web/scripts/layout-config.ts` (one entry per lot) and run `npm run seed` (from `web/`, against the cloud project).
 2. Restart the simulator so it loads the new layout: `docker compose restart` on the server. It simulates
-   the first lot in the config; add `--lot <id>` to the `simulate:cloud` script for another one.
+   the first lot in the config; add `--lot <id>` to the `simulate:cloud` script for another one. Each simulated lot uses up to ~14,000
+   of the 20,000 free writes/day, so don't run several around the clock.
 3. No redeploy of the web app is needed. It draws whatever layout is in Firestore.
 
 ### Hand over to the real inference servers
@@ -181,9 +185,10 @@ simulator with `docker compose down`. The web app needs no change.
 | `npm run deploy` says "Not deploying" | Fix the listed `web/.env` values (section 2.3). |
 | App says "Firebase is not configured" | The site was built without `web/.env`. Fill it and `npm run deploy` again. |
 | App says "No parking lots found" or "No parking lot …" | Run `npm run seed` against the cloud project (`VITE_USE_EMULATOR=false`). |
+| App shows "Missing or insufficient permissions" and the old Home / Map bar | The browser still runs a cached version from before 2026-12-03. Reload the page twice. Later versions update themselves. |
 | App shows "Missing or insufficient permissions" | Rules not deployed: `npm run deploy` (deploys `firestore:rules` too). |
 | Every slot grey on the live site | Simulator/inference not running or not reaching Firestore: check `docker compose logs`. Also check the viewing device's clock is set automatically. |
-| Some slots grey + "Data delayed" banner | Those cameras stopped reporting (expected after `down cam-…`, or a real link failure). |
+| Some slots grey + "Partial data" | Those cameras stopped reporting (expected after `down cam-…`, or a real link failure). |
 | Container keeps restarting, log says "Service account key not found" | `serviceAccount.json` wasn't copied to `~/parksmart-web/`. If Docker created a *folder* with that name, delete it, copy the file, `docker compose up -d`. |
 | Logs show `RESOURCE_EXHAUSTED` / quota exceeded | Daily free quota used up (often from running `npm run simulate` at full speed against the cloud). It resets at midnight US Pacific time. Use the emulator for development. |
 | Simulator can't connect (timeouts) from the server | No outbound HTTPS. Check `curl -I https://firestore.googleapis.com` and set the proxy in `compose.yaml`. |

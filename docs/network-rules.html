@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parking SDN: the rules</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#d9d9d6,#333);--soft:light-dark(#f3f3f1,#1a1a1a);--red:#e4002b;--amb:#e08a00;--ok:light-dark(#111,#eee);--lot:light-dark(#0f6e56,#5dcaa5);--srv:light-dark(#993c1d,#f0997b);
+--c1:light-dark(#2563eb,#6b9bff);--c2:light-dark(#7c3aed,#b18cff);--c3:light-dark(#0d9488,#4fd1c5);--c4:light-dark(#4d7c0f,#9bd35a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;font-stretch:112%;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+code{font-size:.92em;background:var(--soft);padding:0 4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{border-top:6px solid var(--ink)}
+.hero h1{font-size:clamp(32px,5vw,60px);max-width:16ch}
+.lede{font-size:clamp(17px,1.6vw,20px);max-width:62ch;margin:14px 0 0}
+.big{font-size:clamp(26px,3.4vw,40px)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:18px;font-weight:600}
+.toc a{color:var(--ink)}
+/* topology rules */
+.trules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:18px;border-top:3px solid var(--ink)}
+.trules li{list-style:none;padding:12px 16px 14px 0;border-right:1px solid var(--line);margin-right:16px}
+.trules li:last-child{border-right:0;margin-right:0}
+.trules b{display:block;font-size:34px;font-stretch:112%;font-weight:800;line-height:1}
+.trules p{margin:6px 0 0}
+@media(max-width:860px){.trules{grid-template-columns:repeat(2,minmax(0,1fr))}.trules li:nth-child(2){border-right:0;margin-right:0}}
+@media(max-width:480px){.trules{grid-template-columns:minmax(0,1fr)}.trules li{border-right:0;margin-right:0;border-bottom:1px solid var(--line)}}
+/* behaviour rules */
+.rule{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;border-top:3px solid var(--ink);padding:18px 0 30px}
+@media(max-width:900px){.rule{grid-template-columns:minmax(0,1fr)}}
+.rule .num{font-size:72px;font-stretch:112%;font-weight:800;line-height:.9}
+.rule h3{font-size:clamp(22px,2.4vw,28px);margin:10px 0 8px}
+.rule ol{padding-left:20px;margin:10px 0 0}.rule li{margin:4px 0}
+.who{font-size:14px;color:var(--mute);margin-top:12px}
+.fig{border:1px solid var(--line)}
+.fig svg{display:block;width:100%;height:auto}
+.scrollx{overflow-x:auto}#f0{min-width:820px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);padding:8px 12px;border-top:1px solid var(--line)}
+.legend i{display:inline-block;width:22px;height:0;border-top:4px solid;vertical-align:middle;margin-right:6px}
+.legend i.d{border-top-style:dashed;border-top-width:3px}
+table.map{border-collapse:collapse;width:100%;font-size:14px;margin-top:6px}
+.map th{text-align:left;font-weight:600;color:var(--mute);border-bottom:2px solid var(--ink);padding:6px 8px}
+.map td{border-bottom:1px solid var(--line);padding:6px 8px}
+.sw{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:6px}
+</style></head><body>
+
+<header class="band hero"><div class="wrap">
+<h1>How the parking network moves camera frames</h1>
+<p class="lede">16 Unity cameras in 3 lots send frames over a Mininet network run by ONOS to 4 inference servers, one GPU each. Four rules fix the shape of the network; three rules decide where each frame goes when something breaks.</p>
+<nav class="toc" aria-label="On this page"><a href="#shape">The topology</a><a href="#r1">Rule 1: own server</a><a href="#r2">Rule 2: link breaks</a><a href="#r3">Rule 3: server lost</a><a href="#try">Try it</a></nav>
+</div></header>
+
+<section class="band" id="shape" style="padding-top:0"><div class="wrap">
+<h2 class="big">The topology (v3)</h2>
+<p class="lede" style="margin-top:8px">7 OpenFlow switches, 16 cameras, 4 servers, all controlled by ONOS. Numbers next to the switches are OpenFlow port numbers, the same ones <code>parking_topo.py</code> uses.</p>
+<div class="fig" style="margin-top:14px"><div class="scrollx"><svg id="f0" viewBox="0 0 1200 760" role="img" aria-label="Full topology: 16 cameras on lot switches s1 to s3, every lot switch linked to every server switch s4 to s7, server switches in a ring, one server per server switch, with port numbers"></svg></div>
+<div class="legend"><span><i style="border-color:var(--lot)"></i>camera / server link, 100 Mbps</span><span><i style="border-color:var(--ink)"></i>lot ↔ server switch, 10 Mbps, 2 ms</span><span><i style="border-color:var(--srv)"></i>ring between server switches, 10 Mbps, 2 ms</span><span><i class="d" style="border-color:var(--mute)"></i>OpenFlow control (ONOS)</span></div></div>
+<h3 style="font-size:22px;margin-top:28px">Four rules fix its shape</h3>
+<ul class="trules" style="padding:0">
+<li><b>1</b><p><strong>Two switch layers.</strong> Lot switches s1–s3 hold the cameras; server switches s4–s7 hold one server each.</p></li>
+<li><b>2</b><p><strong>Every lot switch to every server switch.</strong> 3 × 4 = 12 links, so any camera reaches any server in two switch hops.</p></li>
+<li><b>3</b><p><strong>A ring between server switches.</strong> s4–s5–s6–s7–s4. A broken link costs one extra hop, never more.</p></li>
+<li><b>4</b><p><strong>One switch per host.</strong> Each camera and each server hangs off exactly one switch. No links between lot switches.</p></li>
+</ul>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<article class="rule" id="r1">
+<div><div class="num">1</div><h3>Every camera has its own server</h3>
+<p>The 16 cameras are split 4 per server, so all four GPUs work all the time. Lot 2 has 4 cameras, so it gives one to each server; that evens out the 6 + 4 + 6.</p>
+<table class="map"><thead><tr><th>Server</th><th>Cameras</th><th>Kaggle</th></tr></thead><tbody>
+<tr><td><span class="sw" style="background:var(--c1)"></span>srv1</td><td>Lot 1 h1–h3, Lot 2 h7</td><td>notebook 1, GPU 0</td></tr>
+<tr><td><span class="sw" style="background:var(--c2)"></span>srv2</td><td>Lot 1 h4–h6, Lot 2 h8</td><td>notebook 1, GPU 1</td></tr>
+<tr><td><span class="sw" style="background:var(--c3)"></span>srv3</td><td>Lot 2 h9, Lot 3 h11–h13</td><td>notebook 2, GPU 0</td></tr>
+<tr><td><span class="sw" style="background:var(--c4)"></span>srv4</td><td>Lot 2 h10, Lot 3 h14–h16</td><td>notebook 2, GPU 1</td></tr>
+</tbody></table>
+<p class="who">Set in <code>start_unity.py</code> (<code>SERVER_OF</code>) and used by <code>unity_relay.py</code>.</p></div>
+<div class="fig"><svg id="f1" viewBox="0 0 1000 600" role="img" aria-label="All 16 cameras routed to their own server by the shortest path"></svg>
+<div class="legend"><span><i style="border-color:var(--c1)"></i>to srv1</span><span><i style="border-color:var(--c2)"></i>to srv2</span><span><i style="border-color:var(--c3)"></i>to srv3</span><span><i style="border-color:var(--c4)"></i>to srv4</span><span>Line thickness = number of cameras</span></div></div>
+</article>
+
+<article class="rule" id="r2">
+<div><div class="num">2</div><h3>A link breaks: detour to the same server</h3>
+<p>The cameras keep their server. Only the path changes.</p>
+<ol><li>ONOS reports the link down.</li>
+<li><code>sdn_router.py</code> recomputes the shortest path for every flow that used it.</li>
+<li>Lot 1 → srv1 now goes <strong>s1 → s5 → s4</strong> over the ring: one hop more, about 0.1 s to switch.</li>
+<li>When the link returns, flows go back to the direct path.</li></ol>
+<p class="who">Demo: <code>mininet&gt; link s1 s4 down</code>, watch <code>/tmp/router.out</code>.</p></div>
+<div class="fig"><svg id="f2" viewBox="0 0 1000 600" role="img" aria-label="Link s1 to s4 down: Lot 1 cameras for srv1 detour through s5"></svg>
+<div class="legend"><span><i class="d" style="border-color:var(--red)"></i>broken link</span><span><i style="border-color:var(--amb)"></i>detour, same server</span><span><i style="border-color:var(--ink)"></i>other cameras, unchanged</span></div></div>
+</article>
+
+<article class="rule" id="r3">
+<div><div class="num">3</div><h3>A server can't be reached: move its cameras</h3>
+<p>No path helps when the server itself, its link or its switch is gone. Then the cameras change server.</p>
+<ol><li><code>unity_relay.py</code> sees 2 failed uploads in a row to srv1.</li>
+<li>It moves each of srv1's cameras to the reachable server with the <strong>fewest cameras</strong>, one at a time, so the load stays even.</li>
+<li>Results still land in the right lot: the cloud writer reads the lot from the camera name, so any server can serve any lot.</li>
+<li>Every 15 s it checks srv1 again; when it answers, the cameras move back.</li></ol>
+<p class="who">Demo: <code>mininet&gt; link s4 srv1 down</code>, watch the FAILOVER and BACK lines in <code>/tmp/unity_relay.out</code>.</p></div>
+<div class="fig"><svg id="f3" viewBox="0 0 1000 600" role="img" aria-label="srv1 unreachable: its four cameras move to srv2, srv3 and srv4"></svg>
+<div class="legend"><span><i class="d" style="border-color:var(--red)"></i>broken link</span><span><i style="border-color:var(--red)"></i>moved to another server</span><span><i style="border-color:var(--ink)"></i>other cameras, unchanged</span></div></div>
+</article>
+</div></section>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const LOTS=[{id:'Lot 1',sw:'s1',x:200,n:6,srv:['srv1','srv1','srv1','srv2','srv2','srv2']},
+ {id:'Lot 2',sw:'s2',x:500,n:4,srv:['srv1','srv2','srv3','srv4']},
+ {id:'Lot 3',sw:'s3',x:800,n:6,srv:['srv3','srv3','srv3','srv4','srv4','srv4']}];
+const POS={s1:[200,190],s2:[500,190],s3:[800,190],s4:[170,400],s5:[390,400],s6:[610,400],s7:[830,400],srv1:[170,505],srv2:[390,505],srv3:[610,505],srv4:[830,505]};
+const SRVSW={srv1:'s4',srv2:'s5',srv3:'s6',srv4:'s7'},SERVERS=['srv1','srv2','srv3','srv4'],SWITCHES=['s1','s2','s3','s4','s5','s6','s7'];
+const COL={srv1:'var(--c1)',srv2:'var(--c2)',srv3:'var(--c3)',srv4:'var(--c4)'};
+const LINKS=[];
+for(const a of ['s1','s2','s3'])for(const b of ['s4','s5','s6','s7'])LINKS.push({id:a+'-'+b,a,b,pts:[POS[a],POS[b]],core:1});
+[['s4','s5'],['s5','s6'],['s6','s7']].forEach(([a,b])=>LINKS.push({id:a+'-'+b,a,b,pts:[POS[a],POS[b]],core:1}));
+LINKS.push({id:'s4-s7',a:'s4',b:'s7',core:1,pts:[POS.s4,[70,400],[70,575],[930,575],[930,400],POS.s7]});
+SERVERS.forEach(s=>LINKS.push({id:SRVSW[s]+'-'+s,a:SRVSW[s],b:s,pts:[POS[SRVSW[s]],POS[s]]}));
+const LK=Object.fromEntries(LINKS.map(l=>[l.id,l]));
+const CAMS=[];let h=1;
+LOTS.forEach(L=>{const g=40,x0=L.x-(L.n*g-4)/2;for(let i=0;i<L.n;i++){CAMS.push({h:'h'+h,sw:L.sw,own:L.srv[i],x:x0+i*g+18,y:92});h++}});
+const ps=p=>p.map(q=>q.join(',')).join(' ');
+function solve(down){
+ const up=id=>!down.has(id);
+ const A={};SWITCHES.forEach(s=>A[s]=[]);LINKS.filter(l=>l.core&&up(l.id)).forEach(l=>{A[l.a].push([l.b,l.id]);A[l.b].push([l.a,l.id])});
+ const sp=(s,t)=>{const d={[s]:0},pv={},Q=[s],done=new Set();while(Q.length){Q.sort((x,y)=>d[x]-d[y]||x.localeCompare(y));const u=Q.shift();if(done.has(u))continue;done.add(u);
+  for(const [v,id] of A[u].slice().sort((x,y)=>x[0].localeCompare(y[0])))if(d[u]+1<(d[v]??1e9)){d[v]=d[u]+1;pv[v]=[u,id];Q.push(v)}}
+  if(d[t]===undefined)return null;const n=[t],l=[];let c=t;while(c!==s){l.unshift(pv[c][1]);c=pv[c][0];n.unshift(c)}return {n,l}};
+ const ok=(sw,s)=>up(SRVSW[s]+'-'+s)&&sp(sw,SRVSW[s]);
+ const load={};SERVERS.forEach(s=>load[s]=0);
+ const F=CAMS.map(c=>({c,srv:ok(c.sw,c.own)?c.own:null}));F.forEach(f=>f.srv&&load[f.srv]++);
+ F.forEach(f=>{if(f.srv)return;const cand=SERVERS.filter(s=>ok(f.c.sw,s)).sort((a,b)=>load[a]-load[b]||a.localeCompare(b));if(cand.length){f.srv=cand[0];load[f.srv]++}});
+ F.forEach(f=>{f.path=f.srv?sp(f.c.sw,SRVSW[f.srv]):null});return F}
+const base=Object.fromEntries(solve(new Set()).map(f=>[f.c.h,f.path.l.join()]));
+function route(f){const pts=[POS[f.c.sw]];f.path.l.forEach((id,i)=>{let p=LK[id].pts.slice();if(LK[id].a!==f.path.n[i])p.reverse();pts.push(...p.slice(1))});pts.push(POS[f.srv]);return pts}
+function draw(id,down,colour,note){
+ const svg=document.getElementById(id),el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+ const F=solve(down);
+ LOTS.forEach(L=>{el('rect',{x:L.x-130,y:40,width:260,height:80,fill:'var(--soft)',stroke:'var(--lot)','stroke-width':1.5});
+  el('text',{x:L.x-120,y:60,'font-size':15,'font-weight':600,fill:'var(--lot)'}).textContent=L.id});
+ LINKS.forEach(l=>{const dn=down.has(l.id);el('polyline',{points:ps(l.pts),fill:'none',stroke:dn?'var(--red)':'var(--line)','stroke-width':dn?3:2,'stroke-dasharray':dn?'9 6':'','stroke-linejoin':'round'});
+  if(dn){const [p,q]=l.pts,mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;el('path',{d:`M${mx-11} ${my-11}L${mx+11} ${my+11}M${mx+11} ${my-11}L${mx-11} ${my+11}`,stroke:'var(--red)','stroke-width':4})}});
+ /* flows grouped by identical route */
+ const groups={};F.forEach(f=>{if(!f.path)return;const k=f.srv+'|'+f.path.n.join('-');(groups[k]=groups[k]||{f,cams:[]}).cams.push(f)});
+ const order=Object.values(groups).sort((a,b)=>(colour(a.f)==='var(--ink)'?0:1)-(colour(b.f)==='var(--ink)'?0:1));
+ order.forEach(g=>{const c=colour(g.f),w=2+g.cams.length*1.6;
+  g.cams.forEach(f=>el('line',{x1:f.c.x,y1:f.c.y+13,x2:POS[f.c.sw][0],y2:POS[f.c.sw][1]-19,stroke:colour(f),'stroke-width':2,opacity:colour(f)==='var(--ink)'&&note?.35:1}));
+  el('polyline',{points:ps(route(g.f)),fill:'none',stroke:c,'stroke-width':w,'stroke-linejoin':'round','stroke-linecap':'round',opacity:c==='var(--ink)'&&note?.35:.9})});
+ CAMS.forEach(c=>{const f=F.find(x=>x.c===c),k=colour(f);
+  el('rect',{x:c.x-18,y:c.y-14,width:36,height:26,fill:note?'var(--bg)':COL[f.srv],stroke:note?(k==='var(--ink)'?'var(--lot)':k):'none','stroke-width':note&&k!=='var(--ink)'?3:1});
+  el('text',{x:c.x,y:c.y+4,'text-anchor':'middle','font-size':13,'font-weight':600,fill:note?'var(--ink)':'#fff'}).textContent=c.h});
+ const box=(n,w,hh,stroke)=>{const [x,y]=POS[n];el('rect',{x:x-w/2,y:y-hh/2,width:w,height:hh,fill:'var(--bg)',stroke,'stroke-width':2,'stroke-dasharray':down.has(n)?'6 4':''});
+  el('text',{x,y:y+6,'text-anchor':'middle','font-size':17,'font-weight':600,fill:stroke}).textContent=n};
+ SWITCHES.forEach(s=>box(s,84,38,'var(--ink)'));
+ SERVERS.forEach(s=>{box(s,104,42,note?'var(--srv)':COL[s]);const n=F.filter(f=>f.srv===s).map(f=>f.c.h);
+  el('text',{x:POS[s][0],y:POS[s][1]+40,'text-anchor':'middle','font-size':13,fill:'var(--mute)'}).textContent=n.length?n.join(' '):'unreachable'});
+ el('text',{x:500,y:595,'text-anchor':'middle','font-size':12,fill:'var(--mute)'}).textContent='ring s4–s5–s6–s7–s4 (the bottom line is s7–s4)';
+ if(note)el('text',{x:500,y:26,'text-anchor':'middle','font-size':16,'font-weight':600,fill:'var(--red)'}).textContent=note;
+}
+
+/* ---------- full topology with ports ---------- */
+{
+const svg=document.getElementById('f0'),el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+const P={s1:[300,250],s2:[600,250],s3:[900,250],s4:[270,500],s5:[490,500],s6:[710,500],s7:[930,500],srv1:[270,620],srv2:[490,620],srv3:[710,620],srv4:[930,620]};
+const lots=[['Lot 1','s1',1,6,'ntust-main'],['Lot 2','s2',7,4,'ntust-lot-2'],['Lot 3','s3',11,6,'ntust-lot-3']];
+const lab=(x,y,t,c,sz,w)=>{const e=el('text',{x,y,'text-anchor':'middle','font-size':sz||12,'font-weight':w||400,fill:c||'var(--mute)','paint-order':'stroke',stroke:'var(--bg)','stroke-width':4});e.textContent=t;return e};
+const at=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+/* ONOS + control lines */
+el('rect',{x:20,y:330,width:150,height:96,fill:'var(--soft)',stroke:'var(--mute)','stroke-width':1.5,'stroke-dasharray':'6 4'});
+lab(95,360,'ONOS',  'var(--ink)',18,600);lab(95,382,'controller');lab(95,400,'OpenFlow 1.3');lab(95,416,'127.0.0.1:6653');
+el('line',{x1:95,y1:330,x2:95,y2:250,stroke:'var(--mute)','stroke-dasharray':'4 4'});el('line',{x1:95,y1:250,x2:252,y2:250,stroke:'var(--mute)','stroke-dasharray':'4 4'});
+el('polyline',{points:'95,426 95,462 245,462 245,481',fill:'none',stroke:'var(--mute)','stroke-dasharray':'4 4'});
+lab(170,242,'to s1–s3');lab(160,455,'to s4–s7');
+/* core links with port numbers */
+const LS=['s1','s2','s3'],SS=['s4','s5','s6','s7'];
+LS.forEach((a,i)=>SS.forEach((b,j)=>{el('line',{x1:P[a][0],y1:P[a][1],x2:P[b][0],y2:P[b][1],stroke:'var(--ink)','stroke-width':1.6,opacity:.75})}));
+LS.forEach((a,i)=>SS.forEach((b,j)=>{const p=at(P[a],P[b],.17),q=at(P[b],P[a],.15);lab(p[0],p[1]+4,String(7+j),'var(--ink)',12,600);lab(q[0],q[1]+4,String(2+i),'var(--ink)',12,600)}));
+/* ring */
+[['s4','s5'],['s5','s6'],['s6','s7']].forEach(([a,b])=>{el('line',{x1:P[a][0],y1:P[a][1],x2:P[b][0],y2:P[b][1],stroke:'var(--srv)','stroke-width':3});
+ lab(P[a][0]+58,P[a][1]-8,'5','var(--srv)',12,600);lab(P[b][0]-58,P[b][1]-8,'6','var(--srv)',12,600)});
+el('polyline',{points:'226,500 205,500 205,700 995,700 995,500 974,500',fill:'none',stroke:'var(--srv)','stroke-width':3,'stroke-linejoin':'round'});
+lab(216,492,'6','var(--srv)',12,600);lab(985,492,'5','var(--srv)',12,600);
+lab(600,716,'ring s4 – s5 – s6 – s7 – s4  (port 5 → next, port 6 → previous)','var(--srv)',13,600);
+/* servers */
+['srv1','srv2','srv3','srv4'].forEach((s,i)=>{const sw=SS[i];
+ el('line',{x1:P[sw][0],y1:P[sw][1],x2:P[s][0],y2:P[s][1],stroke:'var(--lot)','stroke-width':3});
+ lab(P[sw][0]+12,P[sw][1]+36,'1','var(--ink)',12,600);
+ el('rect',{x:P[s][0]-62,y:P[s][1]-22,width:124,height:44,fill:'var(--bg)',stroke:'var(--srv)','stroke-width':2});
+ lab(P[s][0],P[s][1]-2,s,'var(--srv)',17,600);lab(P[s][0],P[s][1]+15,'10.0.0.10'+(i+1),'var(--mute)',12);
+ lab(P[s][0],P[s][1]+40,'Kaggle notebook '+(i<2?1:2)+' · GPU '+(i%2),'var(--mute)',12)});
+/* lots and cameras */
+lots.forEach(([name,sw,first,n,fid])=>{const cx=P[sw][0],w=n*44+20;
+ el('rect',{x:cx-w/2,y:40,width:w,height:118,fill:'var(--soft)',stroke:'var(--lot)','stroke-width':1.5});
+ lab(cx-w/2+8,60,name+'  ·  '+fid,'var(--lot)',14,600).setAttribute('text-anchor','start');
+ for(let k=0;k<n;k++){const x=cx-(n*44)/2+k*44+22,hn=first+k;
+  el('line',{x1:x,y1:132,x2:cx,y2:P[sw][1]-19,stroke:'var(--lot)','stroke-width':1.4});
+  el('rect',{x:x-19,y:76,width:38,height:28,fill:'var(--bg)',stroke:'var(--lot)','stroke-width':1.2});
+  lab(x,95,'h'+hn,'var(--ink)',13,600);lab(x,120,'.'+hn,'var(--mute)',11);
+  const pp=at([x,132],[cx,P[sw][1]-19],.78);lab(pp[0],pp[1]+3,String(k+1),'var(--ink)',10,600)}});
+lab(600,24,'Unity cameras → TCP 5001–5016 → unity_relay.py uploads from inside h1–h16 (10.0.0.1–16)','var(--mute)',13);
+/* switches */
+[...LS,...SS].forEach(s=>{el('rect',{x:P[s][0]-44,y:P[s][1]-19,width:88,height:38,fill:'var(--bg)',stroke:'var(--ink)','stroke-width':2});lab(P[s][0],P[s][1]+6,s,'var(--ink)',17,600)});
+lab(1110,255,'lot switches','var(--mute)',13,600);lab(1110,505,'server switches','var(--mute)',13,600);lab(1110,625,'inference servers','var(--mute)',13,600);
+lab(600,752,'servers → cloud_forwarder.py → Cloudflare tunnel → YOLO11n on Kaggle → Firestore → ParkSmart app','var(--mute)',13);
+}
+draw('f1',new Set(),f=>COL[f.srv],'');
+draw('f2',new Set(['s1-s4']),f=>f.path.l.join()!==base[f.c.h]?'var(--amb)':'var(--ink)','link s1–s4 down → h1, h2, h3 go s1 → s5 → s4 → srv1');
+draw('f3',new Set(['s4-srv1']),f=>f.srv!==f.c.own?'var(--red)':'var(--ink)','srv1 unreachable → h1 → srv2, h2 → srv3, h3 → srv4, h7 → srv2');
+}
+</script>
+<div class="band top" id="try"><div class="wrap">
+<h2 class="big">Try it: break anything</h2>
+<p class="sub">3 lots, 16 cameras, 4 servers. Click a link, switch or server to break it; the routes, detours and server moves update live, using the same rules as <code>sdn_router.py</code> and <code>unity_relay.py</code>.</p>
+<div class="grid">
+<div class="board">
+<svg id="net" viewBox="0 0 1000 610" role="img" aria-label="Network topology with live camera flows"></svg>
+<div class="kpis">
+<div class="kpi"><b id="kDel">16/16</b><span>cameras delivered</span></div>
+<div class="kpi"><b id="kDet">0</b><span>on a detour</span></div>
+<div class="kpi"><b id="kMov">0</b><span>moved to another server</span></div>
+<div class="kpi"><b id="kMax">0%</b><span>busiest link</span></div>
+</div>
+</div>
+<div class="side">
+<section><h2>Scenarios</h2><div class="btns" id="presets"></div>
+<p class="hint">Or click any line or box on the board. Broken parts turn red; click again to repair.</p></section>
+<section><h2>Camera load</h2>
+<label class="row">Frame size <output id="oKB"></output><input id="kb" type="range" min="10" max="300" step="5" value="40"></label>
+<label class="row">Frames per second, per camera <output id="oFps"></output><input id="fps" type="range" min="1" max="5" step="1" value="2"></label>
+<p class="hint" id="perCam"></p></section>
+<section><h2>Network</h2>
+<label class="row">Switch-to-switch capacity <output id="oCap"></output><input id="cap" type="range" min="2" max="20" step="1" value="10"></label>
+<label class="row">Congestion threshold <output id="oTh"></output><input id="th" type="range" min="50" max="95" step="5" value="70"></label>
+<div class="btns"><button id="mDyn" class="on">Dynamic routing</button><button id="mSta">Static routing</button></div>
+<p class="hint">Dynamic moves flows off links above the threshold; static keeps the shortest path.</p></section>
+</div></div></div></div>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.two h2{font-size:22px;border-top:3px solid var(--ink);padding-top:10px;margin-bottom:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:2px solid var(--ink);padding:6px 8px}
+td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.sel td{background:var(--soft)}.scroll{overflow-x:auto}tr{cursor:pointer}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 6px;border:1px solid currentColor;white-space:nowrap}
+.t-det{color:var(--amb)}.t-mov{color:var(--red)}.t-lost{color:#fff;background:var(--red);border-color:var(--red)}
+#log{list-style:none;margin:0;padding:0;font-size:14px;max-height:430px;overflow:auto}
+#log li{border-bottom:1px solid var(--line);padding:6px 0}
+#log time{color:var(--mute);font-variant-numeric:tabular-nums;margin-right:8px}
+</style>
+<div class="band"><div class="wrap two">
+<div><h2>Cameras</h2><div class="scroll"><table><thead><tr><th>Camera</th><th>Lot</th><th>Server</th><th>Path</th><th>Switches</th></tr></thead><tbody id="tb"></tbody></table></div>
+<p class="hint">Click a row (or a camera on the board) to highlight its path.</p></div>
+<div><h2>What happened</h2><ul id="log"></ul></div>
+</div></div>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const LOTS=[{id:'Lot 1',sw:'s1',x:200,n:6,srv:['srv1','srv1','srv1','srv2','srv2','srv2']},
+ {id:'Lot 2',sw:'s2',x:500,n:4,srv:['srv1','srv2','srv3','srv4']},
+ {id:'Lot 3',sw:'s3',x:800,n:6,srv:['srv3','srv3','srv3','srv4','srv4','srv4']}];
+const POS={s1:[200,190],s2:[500,190],s3:[800,190],s4:[170,400],s5:[390,400],s6:[610,400],s7:[830,400],
+ srv1:[170,505],srv2:[390,505],srv3:[610,505],srv4:[830,505]};
+const SRVSW={srv1:'s4',srv2:'s5',srv3:'s6',srv4:'s7'};
+const SERVERS=['srv1','srv2','srv3','srv4'],SWITCHES=['s1','s2','s3','s4','s5','s6','s7'];
+const LINKS=[];
+for(const a of ['s1','s2','s3'])for(const b of ['s4','s5','s6','s7'])LINKS.push({id:a+'-'+b,a,b,pts:[POS[a],POS[b]],core:1});
+[['s4','s5'],['s5','s6'],['s6','s7']].forEach(([a,b])=>LINKS.push({id:a+'-'+b,a,b,pts:[POS[a],POS[b]],core:1,ring:1}));
+LINKS.push({id:'s4-s7',a:'s4',b:'s7',core:1,ring:1,pts:[POS.s4,[70,400],[70,580],[930,580],[930,400],POS.s7]});
+SERVERS.forEach(s=>LINKS.push({id:SRVSW[s]+'-'+s,a:SRVSW[s],b:s,pts:[POS[SRVSW[s]],POS[s]],host:1}));
+const LK=Object.fromEntries(LINKS.map(l=>[l.id,l]));
+const CAMS=[];let h=1;
+LOTS.forEach(L=>{const w=36,g=40,x0=L.x-(L.n*g-(g-w))/2;for(let i=0;i<L.n;i++){CAMS.push({h:'h'+h,lot:L.id,sw:L.sw,own:L.srv[i],x:x0+i*g+w/2,y:92});h++}});
+const down=new Set();let mode='dyn',sel=null,prev=null;
+const $=id=>document.getElementById(id);
+const svg=$('net');
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+const ptsStr=p=>p.map(q=>q.join(',')).join(' ');
+
+/* ---------- drawing (static parts) ---------- */
+const gL=el('g',{}),gF=el('g',{}),gN=el('g',{}),gP=el('g',{});
+LOTS.forEach(L=>{
+ el('rect',{x:L.x-130,y:40,width:260,height:80,fill:'var(--soft)',stroke:'var(--lot)','stroke-width':1.5},gN);
+ el('text',{x:L.x-120,y:60,'font-size':15,'font-weight':600,fill:'var(--lot)'},gN).textContent=L.id+' · '+L.n+' cameras';
+ el('line',{x1:L.x,y1:120,x2:L.x,y2:170,stroke:'var(--line)','stroke-width':2},gL);
+});
+CAMS.forEach(c=>{const g=el('g',{class:'nd','data-cam':c.h,tabindex:0,role:'button','aria-label':'Camera '+c.h},gN);
+ c.box=el('rect',{x:c.x-18,y:c.y-14,width:36,height:26,fill:'var(--bg)',stroke:'var(--lot)','stroke-width':1},g);
+ el('text',{x:c.x,y:c.y+4,'text-anchor':'middle','font-size':13,fill:'var(--ink)'},g).textContent=c.h;});
+LINKS.forEach(l=>{
+ l.vis=el('polyline',{points:ptsStr(l.pts),fill:'none',stroke:'var(--line)','stroke-width':2,'stroke-linejoin':'round'},gL);
+ l.hit=el('polyline',{points:ptsStr(l.pts),fill:'none',stroke:'transparent','stroke-width':16,class:'lk','data-link':l.id,tabindex:0,role:'button','aria-label':'Link '+l.id},gL);
+ if(l.core){const [p,q]=l.ring&&l.id!=='s4-s7'?l.pts:l.id==='s4-s7'?[[70,580],[930,580]]:[l.pts[0],l.pts[1]];
+  const t=l.ring?.5:l.a==='s2'?.42:.72,mx=p[0]+(q[0]-p[0])*t,my=p[1]+(q[1]-p[1])*t+(l.ring?-8:0);
+  l.lab=el('text',{x:mx,y:my,'text-anchor':'middle','font-size':12,fill:'var(--mute)','paint-order':'stroke',stroke:'var(--bg)','stroke-width':4},gP);}
+});
+const box=(id,x,y,w,hh,c,label)=>{const g=el('g',{class:'nd','data-node':id,tabindex:0,role:'button','aria-label':label},gN);
+ const r=el('rect',{x:x-w/2,y:y-hh/2,width:w,height:hh,fill:'var(--bg)',stroke:c,'stroke-width':2},g);
+ const t=el('text',{x,y:y+5,'text-anchor':'middle','font-size':16,'font-weight':600,fill:c},g);t.textContent=id;return {g,r,t}};
+const NODE={};
+SWITCHES.forEach(s=>NODE[s]=box(s,POS[s][0],POS[s][1],90,38,'var(--ink)','Switch '+s));
+SERVERS.forEach(s=>{NODE[s]=box(s,POS[s][0],POS[s][1],110,44,'var(--srv)','Server '+s);
+ NODE[s].sub=el('text',{x:POS[s][0],y:POS[s][1]+40,'text-anchor':'middle','font-size':12,fill:'var(--mute)'},gN)});
+el('text',{x:500,y:604,'text-anchor':'middle','font-size':12,fill:'var(--mute)'},gP).textContent='Ring between server switches: s4–s5–s6–s7–s4 (bottom line is s7–s4)';
+
+/* ---------- model ---------- */
+const mbps=()=>+$('fps').value*+$('kb').value*8/1000;
+const up=id=>!down.has(id)&&!down.has(LK[id].a)&&!down.has(LK[id].b);
+const adj=()=>{const A={};SWITCHES.forEach(s=>A[s]=[]);LINKS.filter(l=>l.core&&up(l.id)).forEach(l=>{A[l.a].push([l.b,l.id]);A[l.b].push([l.a,l.id])});return A};
+function dijkstra(A,src,dst,cost){if(down.has(src)||down.has(dst))return null;
+ const d={[src]:0},pv={},Q=[src],done=new Set();
+ while(Q.length){Q.sort((x,y)=>d[x]-d[y]||x.localeCompare(y));const u=Q.shift();if(done.has(u))continue;done.add(u);if(u===dst)break;
+  for(const [v,lid] of A[u].slice().sort((x,y)=>x[0].localeCompare(y[0]))){const nd=d[u]+cost(lid);if(nd<(d[v]??1e9)){d[v]=nd;pv[v]=[u,lid];Q.push(v)}}}
+ if(d[dst]===undefined)return null;const nodes=[dst],links=[];let c=dst;while(c!==src){links.unshift(pv[c][1]);c=pv[c][0];nodes.unshift(c)}return {nodes,links,cost:d[dst]}}
+const reach=(A,sw,s)=>!down.has(s)&&up(SRVSW[s]+'-'+s)&&!!dijkstra(A,sw,SRVSW[s],()=>1);
+function compute(){
+ const A=adj(),cap=+$('cap').value,th=+$('th').value/100,dem=mbps();
+ const load={};SERVERS.forEach(s=>load[s]=0);
+ const F=CAMS.map(c=>({c,srv:null,path:null}));
+ F.forEach(f=>{if(!down.has(f.c.sw)&&reach(A,f.c.sw,f.c.own)){f.srv=f.c.own;load[f.srv]++}});
+ F.forEach(f=>{if(f.srv||down.has(f.c.sw))return;const ok=SERVERS.filter(s=>reach(A,f.c.sw,s));
+  if(ok.length){f.srv=ok.sort((a,b)=>load[a]-load[b]||a.localeCompare(b))[0];load[f.srv]++}});
+ F.forEach(f=>{if(f.srv)f.path=dijkstra(A,f.c.sw,SRVSW[f.srv],()=>1)});
+ const shortest=f=>f.path?f.path.links.length:0;
+ F.forEach(f=>f.min=shortest(f));
+ const linkLoad=()=>{const u={};LINKS.forEach(l=>u[l.id]=0);F.forEach(f=>f.path&&f.path.links.forEach(id=>u[id]+=dem));return u};
+ if(mode==='dyn'){for(let round=0;round<40;round++){const u=linkLoad();const hot=Object.keys(u).filter(id=>LK[id].core&&u[id]/cap>th);if(!hot.length)break;
+  let moved=false;
+  for(const f of F.filter(f=>f.path&&f.path.links.some(id=>hot.includes(id)))){
+   const mine=new Set(f.path.links),cost=id=>{const v=(u[id]-(mine.has(id)?dem:0)+dem)/cap;return 1+10*Math.max(0,v-th)/(1-th)};
+   const cur=f.path.links.reduce((s,id)=>s+cost(id),0),best=dijkstra(A,f.c.sw,SRVSW[f.srv],cost);
+   if(best&&best.cost<cur-0.5){f.path=best;f.cong=1;moved=true;break}}
+  if(!moved)break}}
+ const u=linkLoad();
+ return {F,u,cap,th,dem}}
+
+/* ---------- render ---------- */
+let S=null,dots=[];
+function render(){
+ S=compute();const {F,u,cap,th}=S;
+ $('oKB').textContent=$('kb').value+' KB';$('oFps').textContent=$('fps').value;$('oCap').textContent=$('cap').value+' Mbps';$('oTh').textContent=$('th').value+'%';
+ $('perCam').textContent='Each camera sends '+S.dem.toFixed(2)+' Mbps; all 16 send '+(S.dem*16).toFixed(1)+' Mbps.';
+ LINKS.forEach(l=>{const dn=!up(l.id),r=u[l.id]/cap;
+  l.vis.setAttribute('stroke',dn?'var(--red)':!l.core?'var(--line)':r>th?'var(--red)':r>=.5?'var(--amb)':u[l.id]>0?'var(--ink)':'var(--line)');
+  l.vis.setAttribute('stroke-width',dn?2:l.core?2+Math.min(r,1.2)*8:2);
+  l.vis.setAttribute('stroke-dasharray',dn?'8 6':'');
+  if(l.lab)l.lab.textContent=dn?'down':u[l.id]>0?Math.round(r*100)+'%':'';});
+ [...SWITCHES,...SERVERS].forEach(n=>{const dn=down.has(n);NODE[n].r.setAttribute('stroke',dn?'var(--red)':n.startsWith('srv')?'var(--srv)':'var(--ink)');
+  NODE[n].r.setAttribute('stroke-dasharray',dn?'6 4':'');NODE[n].t.setAttribute('fill',dn?'var(--red)':n.startsWith('srv')?'var(--srv)':'var(--ink)');
+  if(NODE[n].sub){const hs=F.filter(f=>f.srv===n).map(f=>f.c.h);NODE[n].sub.textContent=dn?'down':hs.length?hs.length+' cameras: '+hs.join(' '):'no cameras'}});
+ CAMS.forEach(c=>{const f=F.find(x=>x.c===c);c.box.setAttribute('stroke',!f.srv?'var(--red)':sel===c.h?'var(--red)':'var(--lot)');c.box.setAttribute('stroke-width',sel===c.h?3:1)});
+ gF.innerHTML='';
+ if(sel){const f=F.find(x=>x.c.h===sel);if(f&&f.path)el('polyline',{points:ptsStr(route(f)),fill:'none',stroke:'var(--red)','stroke-width':5,opacity:.35,'stroke-linejoin':'round'},gF)}
+ dots=[];F.forEach((f,i)=>{if(!f.path)return;const P=route(f),L=lens(P);for(let k=0;k<2;k++)dots.push({P,L,t:(i*.137+k*.5)%1,e:el('circle',{r:4,fill:f.srv!==f.c.own?'var(--red)':f.path.links.length>base[f.c.h]||f.cong?'var(--amb)':'var(--ink)'},gF)})});
+ place(0);
+ const del=F.filter(f=>f.srv).length,det=F.filter(f=>f.srv===f.c.own&&f.path&&(f.path.links.length>base[f.c.h]||f.cong)).length,mov=F.filter(f=>f.srv&&f.srv!==f.c.own).length;
+ const mx=Math.max(0,...LINKS.filter(l=>l.core&&up(l.id)).map(l=>u[l.id]/cap));
+ $('kDel').textContent=del+'/16';$('kDet').textContent=det;$('kMov').textContent=mov;$('kMax').textContent=Math.round(mx*100)+'%';
+ $('kMax').style.color=mx>th?'var(--red)':'';$('kDel').style.color=del<16?'var(--red)':'';
+ $('tb').innerHTML=F.map(f=>{const c=f.c,p=f.path?[c.sw,...f.path.nodes.slice(1),f.srv].join(' → '):'no reachable server',
+  tag=!f.srv?'<span class="tag t-lost">lost</span>':f.srv!==c.own?' <span class="tag t-mov">moved</span>':(f.path.links.length>base[c.h]||f.cong)?' <span class="tag t-det">detour</span>':'';
+  return `<tr data-cam="${c.h}" class="${sel===c.h?'sel':''}"><td>${c.h}</td><td>${c.lot}</td><td>${f.srv?(f.srv!==c.own?c.own+' → '+f.srv:f.srv):'—'}${f.srv?(f.srv!==c.own?tag:''):''}</td><td>${p}${f.srv&&f.srv===c.own?tag:''}${!f.srv?' '+tag:''}</td><td class="n">${f.path?f.path.links.length+1:'—'}</td></tr>`}).join('');
+ diff(F);}
+function route(f){const pts=[[f.c.x,f.c.y+12],POS[f.c.sw]];f.path.links.forEach((id,i)=>{const l=LK[id];let p=l.pts.slice();if(l.a!==f.path.nodes[i])p.reverse();pts.push(...p.slice(1))});pts.push(POS[f.srv]);return pts}
+function lens(P){const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return L}
+function place(dt){dots.forEach(d=>{d.t=(d.t+dt)%1;const s=d.t*d.L[d.L.length-1];let i=1;while(i<d.L.length-1&&d.L[i]<s)i++;
+ const a=d.P[i-1],b=d.P[i],k=(s-d.L[i-1])/((d.L[i]-d.L[i-1])||1);d.e.setAttribute('cx',a[0]+(b[0]-a[0])*k);d.e.setAttribute('cy',a[1]+(b[1]-a[1])*k)})}
+let last=0;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function tick(t){if(last)place(Math.min(.05,(t-last)/1000*.25*Math.max(.4,Math.min(2,mbps()/0.64))));last=t;requestAnimationFrame(tick)}
+if(!still)requestAnimationFrame(tick);
+
+/* ---------- event log ---------- */
+let base={};
+function diff(F){const now={};F.forEach(f=>now[f.c.h]={srv:f.srv,path:f.path?f.path.nodes.join('-'):''});
+ if(prev){const msgs=[];F.forEach(f=>{const a=prev[f.c.h],b=now[f.c.h],c=f.c.h;
+  if(a.srv&&!b.srv)msgs.push(c+' lost: no server reachable');
+  else if(a.srv!==b.srv&&b.srv)msgs.push(b.srv===f.c.own?c+' back to its own server '+b.srv:c+' moved '+(a.srv||'—')+' → '+b.srv+(b.srv!==f.c.own?' (failover)':''));
+  else if(a.path!==b.path&&b.srv)msgs.push(c+' new path '+b.path.replace(/-/g,' → ')+' → '+b.srv)});
+  if(msgs.length){const li=document.createElement('li'),tm=document.createElement('time');tm.textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+   li.append(tm,document.createTextNode(msgs.length>6?msgs.slice(0,6).join('; ')+'; and '+(msgs.length-6)+' more':msgs.join('; ')));$('log').prepend(li)}}
+ prev=now}
+function note(t){const li=document.createElement('li'),b=document.createElement('b');b.textContent=t;li.append(b);$('log').prepend(li)}
+
+/* ---------- interaction ---------- */
+function toggle(id,label){down.has(id)?(down.delete(id),note(label+' repaired')):(down.add(id),note(label+' down'));render()}
+svg.addEventListener('click',e=>{const l=e.target.closest('[data-link]'),n=e.target.closest('[data-node]'),c=e.target.closest('[data-cam]');
+ if(l)toggle(l.dataset.link,'Link '+l.dataset.link.replace('-','–'));else if(n)toggle(n.dataset.node,(n.dataset.node.startsWith('srv')?'Server ':'Switch ')+n.dataset.node);else if(c){sel=sel===c.dataset.cam?null:c.dataset.cam;render()}});
+svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+$('tb').addEventListener('click',e=>{const r=e.target.closest('tr');if(r){sel=sel===r.dataset.cam?null:r.dataset.cam;render()}});
+['kb','fps','cap','th'].forEach(id=>$(id).addEventListener('input',render));
+$('mDyn').onclick=()=>{mode='dyn';$('mDyn').classList.add('on');$('mSta').classList.remove('on');note('Dynamic routing on');render()};
+$('mSta').onclick=()=>{mode='sta';$('mSta').classList.add('on');$('mDyn').classList.remove('on');note('Static routing on');render()};
+const PRE=[['Normal',()=>{down.clear();$('kb').value=40;$('fps').value=2}],
+ ['Link s1–s4 down',()=>{down.clear();down.add('s1-s4')}],
+ ['Switch s4 down',()=>{down.clear();down.add('s4')}],
+ ['Server srv3 down',()=>{down.clear();down.add('srv3')}],
+ ['Big frames (210 KB)',()=>{down.clear();$('kb').value=210;$('fps').value=2}],
+ ['Big frames + s1–s4 down',()=>{down.clear();down.add('s1-s4');$('kb').value=210;$('fps').value=2}]];
+PRE.forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{f();note('Scenario: '+n);render()};$('presets').append(b)});
+/* baseline hop counts with nothing broken */
+{const A=adj();CAMS.forEach(c=>base[c.h]=dijkstra(A,c.sw,SRVSW[c.own],()=>1).links.length)}
+note('Simulator ready: all links up, each camera on its own server');
+render();
+}
+</script>
+</body></html>

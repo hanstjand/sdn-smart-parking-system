@@ -13,6 +13,11 @@ Lot 3 Lot3 A1..C2  --5011..5016--> h11..h16 -- s3 --+   switch to      +-- s6 --
                                                         switch         (ring s4-s5-s6-s7-s4)
 ```
 
+Illustrated topology and rules, with an interactive simulator: [../docs/network-rules.html](../docs/network-rules.html)
+(open it in a browser).
+
+What the cameras send: [../docs/camera-samples](../docs/camera-samples) (one 960 × 270 frame per camera).
+
 ## Files
 
 | File | Runs | Role |

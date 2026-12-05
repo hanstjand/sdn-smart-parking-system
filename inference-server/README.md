@@ -21,7 +21,8 @@ server (failover), its results still land in the right lot.
 ## Setup (once per notebook)
 
 1. Settings → Accelerator → **GPU T4 x2**, and Settings → **Internet on**.
-2. **+ Add Input → Upload**: `best.pt` as a private dataset.
+2. **+ Add Input → Upload**: [best.pt](best.pt) (the trained YOLO11n car model, 5.5 MB, in this folder)
+   as a private dataset.
 3. Firebase key: **Add-ons → Secrets**, secret `FIREBASE_KEY` = the whole service-account JSON,
    attached to the notebook. (Or upload the `*firebase-adminsdk*.json` in the same private dataset.)
    Never commit the key.
@@ -46,5 +47,7 @@ in cell 4 if it is somewhere else.
 - `POST /infer`: JPEG body, headers `X-Camera` (Unity camera name), `X-Host`, `X-Server`, `X-Seq`. Answers with the cars found.
 - `GET /health`: server name, GPU, model.
 - `GET /latest`, `GET /frame/{cam}`, `GET /`: newest result per camera, its frame, and a small status page.
+
+Sample input frames, one per camera, are in [../docs/camera-samples](../docs/camera-samples).
 
 Until the servers run, `npm run simulate` in `web/` writes the same Firestore data for demos.

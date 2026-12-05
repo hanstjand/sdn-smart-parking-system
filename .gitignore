@@ -23,3 +23,7 @@ unity/
 .DS_Store
 .vscode/
 .idea/
+
+# Pipeline output (VM)
+sdn/unity_rx/
+sdn/cloud_results/

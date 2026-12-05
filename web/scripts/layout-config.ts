@@ -22,7 +22,7 @@ export const LOTS: Record<string, LotConfig> = {
   // Bottom row (A) and right column (B): 20 slots, cam-01 … cam-04.
   "ntust-lot-2": {
     name: "Lot 2",
-    building: "Building 3",
+    building: "Building 2",
     shape: "l",
     zones: ["A", "B"],
     slotsPerZone: 10,
@@ -32,7 +32,7 @@ export const LOTS: Record<string, LotConfig> = {
   // Left column (A), top row (B) and right column (C): 30 slots, cam-01 … cam-06.
   "ntust-lot-3": {
     name: "Lot 3",
-    building: "Building 2",
+    building: "Building 3",
     shape: "u",
     zones: ["A", "B", "C"],
     slotsPerZone: 10,

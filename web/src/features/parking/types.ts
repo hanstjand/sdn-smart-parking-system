@@ -69,7 +69,7 @@ export interface Layout {
   building?: string;
   /** e.g. "3 rows", "L-shape". */
   shape?: string;
-  /** Where it is relative to the building, e.g. "L-shape around Building 3". */
+  /** Where it is relative to the building, e.g. "L-shape around Building 2". */
   location?: string;
   width: number;
   height: number;

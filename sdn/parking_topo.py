@@ -3,25 +3,36 @@
 SDN-Enabled Cloud-Based Smart Parking System -- Mininet topology
 Advance Modern Network project (D11515004, M11415814)
 
-Version 2: 3 parking lots, 16 cameras, 4 inference servers.
+Version 3: 3 parking lots, 16 cameras, 4 inference servers.
 
-    Lot 1  h1-h6   --- s1 ---+      +--- s4 --- srv1, srv3
-                             |      |    |
-    Lot 2  h7-h10  --- s2 ---+ mesh +    |
-                             |      |    |
-    Lot 3  h11-h16 --- s3 ---+      +--- s5 --- srv2, srv4
+    Lot 1  h1-h6   --- s1 --+                 +-- s4 --- srv1
+                            |   every lot     +-- s5 --- srv2     server switches
+    Lot 2  h7-h10  --- s2 --+-- switch to  ---+                   in a ring:
+                            |   every server  +-- s6 --- srv3     s4-s5-s6-s7-s4
+    Lot 3  h11-h16 --- s3 --+   switch        +-- s7 --- srv4
 
-    core links: s1-s4, s1-s5, s2-s4, s2-s5, s3-s4, s3-s5, s4-s5
+Rules:
+  1. Two switch layers: lot switches s1-s3 (cameras), server switches s4-s7
+     (one server each).
+  2. Every lot switch connects to every server switch (3 x 4 = 12 links).
+  3. The server switches form a ring s4-s5-s6-s7-s4 (4 links), so a detour
+     is only one hop longer: if s1-s4 fails, s1 -> s5 -> s4.
+     No links between lot switches.
+  4. Every host connects to exactly one switch.
+So every camera reaches every server in 2 switch hops, a broken core link costs
+one extra hop, and losing a server switch loses only its own server.
 
-One access switch per lot, two server switches. All five are OpenFlow 1.3
-switches controlled by a remote ONOS.
+All seven are OpenFlow 1.3 switches controlled by a remote ONOS.
 
 Fixed port numbers (useful when writing flow rules / the routing app):
-    s1: 1-6 -> h1-h6,    7 -> s4, 8 -> s5
-    s2: 1-4 -> h7-h10,   7 -> s4, 8 -> s5
-    s3: 1-6 -> h11-h16,  7 -> s4, 8 -> s5
-    s4: 1 -> srv1, 2 -> srv3, 3 -> s1, 4 -> s2, 5 -> s3, 6 -> s5
-    s5: 1 -> srv2, 2 -> srv4, 3 -> s1, 4 -> s2, 5 -> s3, 6 -> s4
+    s1: 1-6 -> h1-h6,    7 -> s4, 8 -> s5, 9 -> s6, 10 -> s7
+    s2: 1-4 -> h7-h10,   7 -> s4, 8 -> s5, 9 -> s6, 10 -> s7
+    s3: 1-6 -> h11-h16,  7 -> s4, 8 -> s5, 9 -> s6, 10 -> s7
+    s4: 1 -> srv1, 2 -> s1, 3 -> s2, 4 -> s3, 5 -> s5, 6 -> s7
+    s5: 1 -> srv2, 2 -> s1, 3 -> s2, 4 -> s3, 5 -> s6, 6 -> s4
+    s6: 1 -> srv3, 2 -> s1, 3 -> s2, 4 -> s3, 5 -> s7, 6 -> s5
+    s7: 1 -> srv4, 2 -> s1, 3 -> s2, 4 -> s3, 5 -> s4, 6 -> s6
+    (ring ports: 5 -> next server switch, 6 -> previous one)
 
 Usage (inside the VM, ONOS must already be running):
     sudo python parking_topo.py                   # ONOS on 127.0.0.1:6653
@@ -46,31 +57,32 @@ from mininet.topo import Topo
 
 # Access switch -> (app lot id, default server of each camera).
 # Cameras are numbered in order: cam-01 of a lot is on port 1 of its switch.
-# Every server gets 4 cameras, and every lot is split evenly over s4 and s5.
+# Every server gets 4 cameras.
 LOTS = [
     ('s1', 'ntust-main', ['srv1', 'srv1', 'srv1', 'srv2', 'srv2', 'srv2']),
     ('s2', 'ntust-lot-2', ['srv1', 'srv2', 'srv3', 'srv4']),
     ('s3', 'ntust-lot-3', ['srv3', 'srv3', 'srv3', 'srv4', 'srv4', 'srv4']),
 ]
+LOT_SWITCHES = [lot[0] for lot in LOTS]
 
-# Inference servers: name -> (ip, mac, switch, switch port)
+# Inference servers: name -> (ip, mac, switch, switch port). One switch each.
 SERVERS = [
     ('srv1', '10.0.0.101/24', '00:00:00:00:01:01', 's4', 1),
     ('srv2', '10.0.0.102/24', '00:00:00:00:01:02', 's5', 1),
-    ('srv3', '10.0.0.103/24', '00:00:00:00:01:03', 's4', 2),
-    ('srv4', '10.0.0.104/24', '00:00:00:00:01:04', 's5', 2),
+    ('srv3', '10.0.0.103/24', '00:00:00:00:01:03', 's6', 1),
+    ('srv4', '10.0.0.104/24', '00:00:00:00:01:04', 's7', 1),
 ]
+SERVER_SWITCHES = [srv[3] for srv in SERVERS]
+N_SWITCHES = len(LOT_SWITCHES) + len(SERVER_SWITCHES)
 
-# Core links: (switch, port, switch, port)
-CORE_LINKS = [
-    ('s1', 7, 's4', 3),
-    ('s1', 8, 's5', 3),
-    ('s2', 7, 's4', 4),
-    ('s2', 8, 's5', 4),
-    ('s3', 7, 's4', 5),
-    ('s3', 8, 's5', 5),
-    ('s4', 6, 's5', 6),
-]
+# Core links: every lot switch to every server switch (full mesh between layers).
+# Lot switch port 7 + j -> j-th server switch; server switch port 2 + i -> i-th lot switch.
+CORE_LINKS = [(lot_sw, 7 + j, srv_sw, 2 + i)
+              for i, lot_sw in enumerate(LOT_SWITCHES)
+              for j, srv_sw in enumerate(SERVER_SWITCHES)]
+# Ring of server switches s4-s5-s6-s7-s4: port 5 -> next, port 6 -> previous.
+CORE_LINKS += [(sw, 5, SERVER_SWITCHES[(j + 1) % len(SERVER_SWITCHES)], 6)
+               for j, sw in enumerate(SERVER_SWITCHES)]
 
 
 def build_cameras():
@@ -96,12 +108,12 @@ CAMERAS = build_cameras()
 
 
 class ParkingTopo(Topo):
-    """16 camera hosts in 3 lots, 5 OpenFlow switches, 4 inference servers."""
+    """16 camera hosts in 3 lots, 7 OpenFlow switches (leaf-spine), 4 inference servers."""
 
     def build(self, host_bw=100, core_bw=10, core_delay='2ms',
               server_bw=100):
-        # Fixed DPIDs so ONOS shows of:0000000000000001 .. 05
-        for n in range(1, 6):
+        # Fixed DPIDs so ONOS shows of:0000000000000001 .. 07
+        for n in range(1, N_SWITCHES + 1):
             self.addSwitch('s%d' % n, dpid='%016x' % n)
 
         for c in CAMERAS:
@@ -113,7 +125,8 @@ class ParkingTopo(Topo):
             self.addHost(name, ip=ip, mac=mac)
             self.addLink(name, switch, port1=0, port2=port, bw=server_bw)
 
-        # Core mesh -- gives every camera multiple paths to each server
+        # Lot layer -> server layer full mesh (2-hop path to every server) plus
+        # the server-switch ring (one-hop-longer detour when a core link fails)
         for a, port_a, b, port_b in CORE_LINKS:
             self.addLink(a, b, port1=port_a, port2=port_b,
                          bw=core_bw, delay=core_delay)
@@ -166,7 +179,7 @@ def main():
     net.start()
     print_cameras()
     info('*** ONOS GUI: http://<vm>:8181/onos/ui  (onos / rocks)\n')
-    info('*** Try: pingall | h1 ping srv1 | link s1 s4 down\n\n')
+    info('*** Try: pingall | h1 ping srv1 | link s1 s4 down (detour) | link s4 srv1 down (server lost)\n\n')
     CLI(net)
     net.stop()
 

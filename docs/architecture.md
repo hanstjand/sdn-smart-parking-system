@@ -1,13 +1,13 @@
 # Architecture
 
 ```
-Unity parking lot (24 virtual cameras)
+Unity parking lots (3 lots, 16 virtual cameras)
         │ camera frames
         ▼
-Mininet hosts ── OpenFlow switches (s1–s4) ── ONOS controller + routing app
+Mininet hosts ── OpenFlow switches (s1–s7) ── ONOS controller + routing app
         │            congestion-aware routing, link failover
         ▼
-Inference server 1 / 2  (Python + YOLO11n)         ← the backend
+Inference servers 1–4 (Python + YOLO11n, Kaggle)  ← the backend
         │ slot status + camera heartbeats (Admin SDK)
         ▼
 Firebase Firestore                                   ← database (BaaS)

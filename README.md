@@ -7,8 +7,8 @@ Firebase Firestore → **ParkSmart** web app (installable PWA).
 .
 ├── docs/                 DEPLOYMENT.md, architecture.md, INTEGRATION.md (Firestore data contract)
 ├── web/                  ParkSmart web app (Vite + React + TypeScript + Tailwind)
-├── inference-server/     YOLO inference backend (team)
-├── sdn/                  Mininet topology + ONOS routing app (team)
+├── inference-server/     YOLO11n inference on Kaggle (two notebooks, srv1–srv4) → Firestore
+├── sdn/                  ONOS VM: Mininet topology v3, routing app, Unity → servers → cloud pipeline
 ├── firebase.json         Firebase CLI config (hosting → web/dist, Firestore rules)
 └── firestore.rules       clients read-only; writers use the Admin SDK
 ```

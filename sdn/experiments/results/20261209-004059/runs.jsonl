@@ -1,0 +1,30 @@
+{"rtt_ms": 4.0679, "rtt_p95_ms": 4.09, "loss_pct": 0.0, "tcp_mbps": 9.562759, "moves": 0, "scenario": "normal", "mode": "static", "rep": 1, "t": 1796748113.014349}
+{"rtt_ms": 4.0689, "rtt_p95_ms": 4.09, "loss_pct": 0.0, "tcp_mbps": 9.558178, "moves": 0, "scenario": "normal", "mode": "dynamic", "rep": 1, "t": 1796748159.070857}
+{"rtt_ms": 1209.2368421052631, "rtt_p95_ms": 1211.0, "loss_pct": 62.0, "tcp_mbps": 0.044706, "bg_loss_pct": 21.298000000000002, "moves": 0, "scenario": "congestion", "mode": "static", "rep": 1, "t": 1796748234.053939}
+{"rtt_ms": 6.0863, "rtt_p95_ms": 6.1, "loss_pct": 0.0, "tcp_mbps": 9.559474, "bg_loss_pct": 2.9845, "moves": 68, "scenario": "congestion", "mode": "dynamic", "rep": 1, "t": 1796748306.8080618}
+{"t_down": 1796748313.3457708, "recovery_ms": null, "loss_pct": 72.41063244729605, "detect_ms": 66.25556945800781, "reroute_ms": null, "moves": 0, "scenario": "linkfail", "mode": "static", "rep": 1, "t": 1796748324.9050245}
+{"t_down": 1796748331.4549146, "recovery_ms": 115.65208435058594, "loss_pct": 0.8333333333333334, "detect_ms": 112.27822303771973, "reroute_ms": 109.36570167541504, "moves": 134, "scenario": "linkfail", "mode": "dynamic", "rep": 1, "t": 1796748343.0451584}
+{"rtt_ms": 4.0706, "rtt_p95_ms": 4.09, "loss_pct": 0.0, "tcp_mbps": 9.557038, "moves": 0, "scenario": "normal", "mode": "static", "rep": 2, "t": 1796748390.5116215}
+{"rtt_ms": 6.0788, "rtt_p95_ms": 6.1, "loss_pct": 0.0, "tcp_mbps": 9.477849, "moves": 68, "scenario": "normal", "mode": "dynamic", "rep": 2, "t": 1796748434.517864}
+{"rtt_ms": 1207.140350877193, "rtt_p95_ms": 1209.0, "loss_pct": 43.0, "tcp_mbps": 0.123155, "bg_loss_pct": 21.3025, "moves": 0, "scenario": "congestion", "mode": "static", "rep": 2, "t": 1796748509.4683604}
+{"rtt_ms": 6.0763, "rtt_p95_ms": 6.09, "loss_pct": 0.0, "tcp_mbps": 9.069556, "bg_loss_pct": 3.334, "moves": 69, "scenario": "congestion", "mode": "dynamic", "rep": 2, "t": 1796748581.4325085}
+{"t_down": 1796748587.9754193, "recovery_ms": null, "loss_pct": 72.41063244729605, "detect_ms": 59.43727493286133, "reroute_ms": null, "moves": 0, "scenario": "linkfail", "mode": "static", "rep": 2, "t": 1796748599.531674}
+{"t_down": 1796748606.0764627, "recovery_ms": 149.9638557434082, "loss_pct": 1.0833333333333333, "detect_ms": 132.79366493225098, "reroute_ms": 130.09381294250488, "moves": 134, "scenario": "linkfail", "mode": "dynamic", "rep": 2, "t": 1796748617.6379132}
+{"rtt_ms": 4.0584999999999996, "rtt_p95_ms": 4.09, "loss_pct": 0.0, "tcp_mbps": 9.558453, "moves": 0, "scenario": "normal", "mode": "static", "rep": 3, "t": 1796748664.501987}
+{"rtt_ms": 4.0602, "rtt_p95_ms": 4.1, "loss_pct": 0.0, "tcp_mbps": 9.558286, "moves": 0, "scenario": "normal", "mode": "dynamic", "rep": 3, "t": 1796748711.3634496}
+{"rtt_ms": 1208.5217391304348, "rtt_p95_ms": 1211.0, "loss_pct": 54.0, "tcp_mbps": 0.028117, "bg_loss_pct": 21.3045, "moves": 0, "scenario": "congestion", "mode": "static", "rep": 3, "t": 1796748790.2646232}
+{"rtt_ms": 41.064499999999995, "rtt_p95_ms": 337.0, "loss_pct": 0.0, "tcp_mbps": 9.437318, "bg_loss_pct": 3.308, "moves": 2, "scenario": "congestion", "mode": "dynamic", "rep": 3, "t": 1796748863.2032883}
+{"t_down": 1796748869.7495947, "recovery_ms": null, "loss_pct": 72.55260750228729, "detect_ms": 87.57424354553223, "reroute_ms": null, "moves": 0, "scenario": "linkfail", "mode": "static", "rep": 3, "t": 1796748881.3069534}
+{"t_down": 1796748887.8478374, "recovery_ms": 69.7319507598877, "loss_pct": 0.4995836802664446, "detect_ms": 56.83422088623047, "reroute_ms": 54.028987884521484, "moves": 134, "scenario": "linkfail", "mode": "dynamic", "rep": 3, "t": 1796748899.4005215}
+{"rtt_ms": 4.0582, "rtt_p95_ms": 4.09, "loss_pct": 0.0, "tcp_mbps": 9.558511, "moves": 0, "scenario": "normal", "mode": "static", "rep": 4, "t": 1796748946.2500753}
+{"rtt_ms": 6.0674, "rtt_p95_ms": 6.1, "loss_pct": 0.0, "tcp_mbps": 9.521597, "moves": 1, "scenario": "normal", "mode": "dynamic", "rep": 4, "t": 1796748991.6574128}
+{"rtt_ms": 1208.3863636363637, "rtt_p95_ms": 1211.0, "loss_pct": 56.0, "tcp_mbps": 0.082106, "bg_loss_pct": 21.301000000000002, "moves": 0, "scenario": "congestion", "mode": "static", "rep": 4, "t": 1796749066.5653703}
+{"rtt_ms": 41.529399999999995, "rtt_p95_ms": 342.0, "loss_pct": 0.0, "tcp_mbps": 9.129532, "bg_loss_pct": 3.3155, "moves": 2, "scenario": "congestion", "mode": "dynamic", "rep": 4, "t": 1796749139.496523}
+{"t_down": 1796749146.047537, "recovery_ms": null, "loss_pct": 72.50229147571035, "detect_ms": 89.89953994750977, "reroute_ms": null, "moves": 0, "scenario": "linkfail", "mode": "static", "rep": 4, "t": 1796749157.601475}
+{"t_down": 1796749164.1422398, "recovery_ms": 93.59598159790039, "loss_pct": 0.5833333333333334, "detect_ms": 67.98458099365234, "reroute_ms": 65.46521186828613, "moves": 134, "scenario": "linkfail", "mode": "dynamic", "rep": 4, "t": 1796749175.6985657}
+{"rtt_ms": 4.0593, "rtt_p95_ms": 4.1, "loss_pct": 0.0, "tcp_mbps": 9.559017, "moves": 0, "scenario": "normal", "mode": "static", "rep": 5, "t": 1796749223.1065927}
+{"rtt_ms": 4.0544, "rtt_p95_ms": 4.08, "loss_pct": 0.0, "tcp_mbps": 9.562983, "moves": 0, "scenario": "normal", "mode": "dynamic", "rep": 5, "t": 1796749271.4780326}
+{"rtt_ms": 1208.9736842105262, "rtt_p95_ms": 1211.0, "loss_pct": 62.0, "tcp_mbps": 0.123156, "bg_loss_pct": 21.299500000000002, "moves": 0, "scenario": "congestion", "mode": "static", "rep": 5, "t": 1796749346.379532}
+{"rtt_ms": 6.0514, "rtt_p95_ms": 6.08, "loss_pct": 0.0, "tcp_mbps": 9.56144, "bg_loss_pct": 3.334, "moves": 68, "scenario": "congestion", "mode": "dynamic", "rep": 5, "t": 1796749419.315468}
+{"t_down": 1796749425.8591666, "recovery_ms": null, "loss_pct": 72.6027397260274, "detect_ms": 49.906015396118164, "reroute_ms": null, "moves": 0, "scenario": "linkfail", "mode": "static", "rep": 5, "t": 1796749437.4155533}
+{"t_down": 1796749443.9566758, "recovery_ms": 81.83407783508301, "loss_pct": 0.5828476269775187, "detect_ms": 60.61959266662598, "reroute_ms": 59.25464630126953, "moves": 134, "scenario": "linkfail", "mode": "dynamic", "rep": 5, "t": 1796749455.5139403}

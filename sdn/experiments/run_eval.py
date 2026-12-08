@@ -258,7 +258,10 @@ def run_congestion(d, mode):
     for h in BG:
         rows = []
         for side in ('client', 'server'):
-            rows = iperf_rows(open(os.path.join(d, 'bg_%s_%s.txt' % (h, side))).read(), 14)
+            # iperf 2.1 clients print their own 14-field line with total -1 and loss -0.000;
+            # only a server report (total datagrams > 0) carries the real loss
+            rows = [r for r in iperf_rows(open(os.path.join(d, 'bg_%s_%s.txt' % (h, side))).read(), 14)
+                    if float(r[11]) > 0]
             if rows:
                 break
         if rows:

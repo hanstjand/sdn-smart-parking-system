@@ -40,7 +40,7 @@ Selain itu skrip juga mencatat:
 - **Run 1** (`results/20261209-004059/`) tetap disimpan apa adanya. Dari run ini ditemukan dua masalah prosedur:
   - Dua run normal-dynamic start saat ONOS sedang kehilangan link s1–s4, sisa efek tes TCP di run sebelumnya.
   - Masa tunggu congestion 15 detik terlalu pendek, karena router baru bereaksi sekitar 13 detik setelah overload dimulai.
-- **Run 2** memperbaiki prosedurnya: ada penantian stabilitas link sebelum setiap run, dan `--settle` naik dari 15 ke 25 detik. Sistem yang diuji (topologi, router, parameter routing) tidak berubah.
+- **Run 2** memperbaiki prosedurnya: ada penantian stabilitas link sebelum setiap run, dan `--settle` naik dari 15 ke 25 detik. Sistem yang diuji (topologi, router, parameter routing) tidak berubah. Instruksi lengkapnya ada di [RUN2.md](RUN2.md).
 
 ## 2. Kenapa tidak bisa di Mac
 

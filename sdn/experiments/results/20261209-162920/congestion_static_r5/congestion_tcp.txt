@@ -1,0 +1,3 @@
+tcp write failed: Broken pipe
+shutdown failed: Transport endpoint is not connected
+20261209165903,10.0.0.1,34474,10.0.0.101,5202,1,0.0-13.7,99972,58300

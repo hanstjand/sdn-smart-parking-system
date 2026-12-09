@@ -1,0 +1,64 @@
+[16:29:22] letting ONOS learn the 20 hosts
+[16:29:24] results -> /home/hans/sdn-smart-parking-system/sdn/experiments/results/20261209-162920
+[16:29:24] run 1/30: normal, static, repetition 1
+[16:30:26]     link_flaps=0, loss_pct=0.0, moves=0, rtt_ms=4.1, rtt_p95_ms=4.1, tcp_mbps=9.6
+[16:30:26] run 2/30: normal, dynamic, repetition 1
+[16:31:30]     link_flaps=0, loss_pct=0.0, moves=0, rtt_ms=4.1, rtt_p95_ms=4.1, tcp_mbps=9.6
+[16:31:30] run 3/30: congestion, static, repetition 1
+[16:33:15]     bg_loss_pct=21.5, link_flaps=1, loss_pct=59.0, moves=0, react_s=None, rtt_ms=1208.9, rtt_p95_ms=1211.0, tcp_mbps=0.0
+[16:33:15] run 4/30: congestion, dynamic, repetition 1
+[16:34:52]     bg_loss_pct=2.6, link_flaps=1, loss_pct=0.0, moves=68, react_s=12.6, rtt_ms=6.1, rtt_p95_ms=6.1, tcp_mbps=9.6
+[16:34:52] run 5/30: linkfail, static, repetition 1
+[16:35:25]     detect_ms=94.6, link_flaps=0, loss_pct=72.4, moves=0, recovery_ms=None, reroute_ms=None
+[16:35:25] run 6/30: linkfail, dynamic, repetition 1
+[16:35:58]     detect_ms=34.5, link_flaps=0, loss_pct=0.4, moves=134, recovery_ms=59.5, reroute_ms=33.0
+[16:35:58] run 7/30: normal, static, repetition 2
+[16:37:02]     link_flaps=1, loss_pct=0.0, moves=0, rtt_ms=4.1, rtt_p95_ms=4.1, tcp_mbps=9.6
+[16:37:02] run 8/30: normal, dynamic, repetition 2
+[16:38:06]     link_flaps=0, loss_pct=0.0, moves=0, rtt_ms=4.1, rtt_p95_ms=4.1, tcp_mbps=9.6
+[16:38:06] run 9/30: congestion, static, repetition 2
+[16:39:49]     bg_loss_pct=21.5, link_flaps=1, loss_pct=51.0, moves=0, react_s=None, rtt_ms=1208.0, rtt_p95_ms=1211.0, tcp_mbps=0.0
+[16:39:49] run 10/30: congestion, dynamic, repetition 2
+[16:41:27]     bg_loss_pct=2.6, link_flaps=0, loss_pct=0.0, moves=2, react_s=12.6, rtt_ms=4.1, rtt_p95_ms=4.1, tcp_mbps=9.4
+[16:41:27] run 11/30: linkfail, static, repetition 2
+[16:42:00]     detect_ms=92.8, link_flaps=0, loss_pct=72.5, moves=0, recovery_ms=None, reroute_ms=None
+[16:42:00] run 12/30: linkfail, dynamic, repetition 2
+[16:42:33]     detect_ms=53.1, link_flaps=0, loss_pct=0.5, moves=134, recovery_ms=70.1, reroute_ms=51.1
+[16:42:33] run 13/30: normal, static, repetition 3
+[16:43:36]     link_flaps=0, loss_pct=0.0, moves=0, rtt_ms=4.1, rtt_p95_ms=4.1, tcp_mbps=9.6
+[16:43:36] run 14/30: normal, dynamic, repetition 3
+[16:44:40]     link_flaps=1, loss_pct=0.0, moves=67, rtt_ms=4.0, rtt_p95_ms=4.1, tcp_mbps=9.6
+[16:44:40] run 15/30: congestion, static, repetition 3
+[16:46:22]     bg_loss_pct=21.5, link_flaps=1, loss_pct=52.0, moves=0, react_s=None, rtt_ms=1207.8, rtt_p95_ms=1210.0, tcp_mbps=0.0
+[16:46:22] run 16/30: congestion, dynamic, repetition 3
+[16:48:00]     bg_loss_pct=2.6, link_flaps=0, loss_pct=0.0, moves=2, react_s=12.5, rtt_ms=4.0, rtt_p95_ms=4.1, tcp_mbps=9.4
+[16:48:00] run 17/30: linkfail, static, repetition 3
+[16:48:33]     detect_ms=84.6, link_flaps=0, loss_pct=72.6, moves=0, recovery_ms=None, reroute_ms=None
+[16:48:33] run 18/30: linkfail, dynamic, repetition 3
+[16:49:06]     detect_ms=83.7, link_flaps=0, loss_pct=0.7, moves=134, recovery_ms=104.1, reroute_ms=82.2
+[16:49:06] run 19/30: normal, static, repetition 4
+[16:50:08]     link_flaps=0, loss_pct=0.0, moves=0, rtt_ms=4.1, rtt_p95_ms=4.1, tcp_mbps=9.6
+[16:50:08] run 20/30: normal, dynamic, repetition 4
+[16:51:12]     link_flaps=0, loss_pct=0.0, moves=0, rtt_ms=4.1, rtt_p95_ms=4.1, tcp_mbps=9.6
+[16:51:12] run 21/30: congestion, static, repetition 4
+[16:52:52]     bg_loss_pct=21.5, link_flaps=1, loss_pct=40.0, moves=0, react_s=None, rtt_ms=1207.5, rtt_p95_ms=1210.0, tcp_mbps=0.1
+[16:52:52] run 22/30: congestion, dynamic, repetition 4
+[16:54:30]     bg_loss_pct=2.6, link_flaps=1, loss_pct=0.0, moves=68, react_s=12.6, rtt_ms=6.1, rtt_p95_ms=6.1, tcp_mbps=9.6
+[16:54:30] run 23/30: linkfail, static, repetition 4
+[16:55:03]     detect_ms=105.6, link_flaps=0, loss_pct=72.5, moves=0, recovery_ms=None, reroute_ms=None
+[16:55:03] run 24/30: linkfail, dynamic, repetition 4
+[16:55:36]     detect_ms=87.5, link_flaps=0, loss_pct=0.8, moves=134, recovery_ms=105.3, reroute_ms=84.7
+[16:55:36] run 25/30: normal, static, repetition 5
+[16:56:38]     link_flaps=0, loss_pct=0.0, moves=0, rtt_ms=4.1, rtt_p95_ms=4.1, tcp_mbps=9.6
+[16:56:38] run 26/30: normal, dynamic, repetition 5
+[16:57:40]     link_flaps=0, loss_pct=0.0, moves=0, rtt_ms=4.1, rtt_p95_ms=4.1, tcp_mbps=9.6
+[16:57:40] run 27/30: congestion, static, repetition 5
+[16:59:20]     bg_loss_pct=21.5, link_flaps=1, loss_pct=52.0, moves=0, react_s=None, rtt_ms=1208.5, rtt_p95_ms=1211.0, tcp_mbps=0.1
+[16:59:20] run 28/30: congestion, dynamic, repetition 5
+[17:00:58]     bg_loss_pct=2.6, link_flaps=1, loss_pct=0.0, moves=68, react_s=12.6, rtt_ms=6.1, rtt_p95_ms=6.1, tcp_mbps=9.6
+[17:00:58] run 29/30: linkfail, static, repetition 5
+[17:01:31]     detect_ms=65.5, link_flaps=0, loss_pct=72.6, moves=0, recovery_ms=None, reroute_ms=None
+[17:01:31] run 30/30: linkfail, dynamic, repetition 5
+[17:02:04]     detect_ms=121.4, link_flaps=0, loss_pct=1.0, moves=134, recovery_ms=137.2, reroute_ms=120.1
+[17:02:04] done. Results in /home/hans/sdn-smart-parking-system/sdn/experiments/results/20261209-162920 (runs.jsonl has one line per run)
+[17:02:04] ONOS fwd stays OFF. start_unity.py works as before.

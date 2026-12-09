@@ -1,0 +1,23 @@
+[   0.08] mode=static: installed shortest paths for 380 host pairs (32 links, 20 hosts); threshold 70%, capacity 10 Mbps, K=10.0, margin 0.5, cooldown 10.0s, holddown 2.0s, min demand 0.1 Mbps
+[   1.13] util s1>s4   0%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[   2.19] util s1>s4   0%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[   3.14] util s1>s4   0%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[   4.20] util s1>s4   0%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[   5.15] util s1>s4   1%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[   6.21] util s1>s4   1%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[   6.62] LINK DOWN s1>s4
+[   6.62] LINK DOWN s4>s1
+[   7.16] util s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[   8.21] util s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[   9.15] util s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[  10.21] util s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[  11.16] util s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[  12.11] util s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[  13.17] util s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[  14.13] util s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[  15.18] util s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[  15.59] LINK UP   s1>s4
+[  15.59] LINK UP   s4>s1
+[  16.15] util s1>s4   1%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[  17.20] util s1>s4   0%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[  18.05] stopped, removed all org.amn.parking flow rules

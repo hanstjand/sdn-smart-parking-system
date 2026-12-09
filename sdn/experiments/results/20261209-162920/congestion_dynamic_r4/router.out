@@ -1,0 +1,154 @@
+[   0.07] mode=dynamic: installed shortest paths for 380 host pairs (32 links, 20 hosts); threshold 70%, capacity 10 Mbps, K=10.0, margin 0.5, cooldown 10.0s, holddown 2.0s, min demand 0.1 Mbps
+[   1.12] util s1>s4   0%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[   2.16] util s1>s4   0%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[   3.11] util s1>s4   0%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[   4.19] util s1>s4   0%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[   5.15] util s1>s4   2%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[   6.21] util s1>s4 100%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[   7.17] util s1>s4 100%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[   8.13] util s1>s4 100%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[   9.18] util s1>s4 100%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[  10.13] util s1>s4 100%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[  11.17] util s1>s4 100%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[  12.12] util s1>s4 100%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[  13.16] util s1>s4 100%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[  14.11] util s1>s4 100%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[  15.16] util s1>s4 100%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps -
+[  16.10] util s1>s4 100%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps h2>srv1 4.5  h3>srv1 4.5
+[  17.16] util s1>s4 100%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  17.16] MOVE h2>srv1    s1-s4 -> s1-s5-s4  (demand 6.49 Mbps, cost 20.9 -> 2.0, congested: s1>s4 100%)
+[  17.48] MOVE h1>h7      s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h1>h8      s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h1>h9      s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h1>h10     s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h1>h11     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h1>h12     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h1>h13     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h1>h14     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h1>h15     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h1>h16     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h1>srv1    s1-s4 -> s1-s5-s4  (failover)
+[  17.48] MOVE h2>h7      s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h2>h8      s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h2>h9      s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h2>h10     s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h2>h11     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h2>h12     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h2>h13     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h2>h14     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h2>h15     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h2>h16     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h3>h7      s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h3>h8      s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h3>h9      s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h3>h10     s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h3>h11     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h3>h12     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h3>h13     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h3>h14     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h3>h15     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h3>h16     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h3>srv1    s1-s4 -> s1-s7-s4  (failover)
+[  17.48] MOVE h4>h7      s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h4>h8      s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h4>h9      s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h4>h10     s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h4>h11     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h4>h12     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h4>h13     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h4>h14     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h4>h15     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h4>h16     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h4>srv1    s1-s4 -> s1-s5-s4  (failover)
+[  17.48] MOVE h5>h7      s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h5>h8      s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h5>h9      s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h5>h10     s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h5>h11     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h5>h12     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h5>h13     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h5>h14     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h5>h15     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h5>h16     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h5>srv1    s1-s4 -> s1-s5-s4  (failover)
+[  17.48] MOVE h6>h7      s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h6>h8      s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h6>h9      s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h6>h10     s1-s4-s2 -> s1-s5-s2  (failover)
+[  17.48] MOVE h6>h11     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h6>h12     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h6>h13     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h6>h14     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h6>h15     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h6>h16     s1-s4-s3 -> s1-s5-s3  (failover)
+[  17.48] MOVE h6>srv1    s1-s4 -> s1-s5-s4  (failover)
+[  17.48] MOVE srv3>srv1  s6-s1-s4 -> s6-s2-s4  (failover)
+[  17.48] LINK DOWN s1>s4
+[  18.13] util s1>s5  26%  s1>s7   6%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s5>s4  26%  s7>s4   6% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  18.64] LINK UP   s1>s4
+[  19.18] util s1>s4 100%  s1>s5  65%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s5>s4  65%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  20.14] util s1>s4   0%  s1>s5  65%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s5>s4  65%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  21.19] util s1>s4   0%  s1>s5  65%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s5>s4  65%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  22.13] util s1>s4   0%  s1>s5  65%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s5>s4  65%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  23.18] util s1>s4   0%  s1>s5  65%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s5>s4  65%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  24.13] util s1>s4   0%  s1>s5  65%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s5>s4  65%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  25.19] util s1>s4   0%  s1>s5  65%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s5>s4  65%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  26.13] util s1>s4   0%  s1>s5  65%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s5>s4  65%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  27.19] util s1>s4   0%  s1>s5  65%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s5>s4  65%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  27.20] MOVE h2>srv1    s1-s5-s4 -> s1-s4  (demand 6.48 Mbps, cost 2.0 -> 1.0, re-optimise)
+[  28.15] util s1>s4  25%  s1>s5  40%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s5>s4  40%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 7.8
+[  29.19] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 7.8
+[  30.15] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 7.8
+[  31.20] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  32.14] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  33.19] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  34.14] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  35.18] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  36.13] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  37.19] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  38.15] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  39.20] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  40.14] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  41.20] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  42.15] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  43.20] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  44.15] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  45.19] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  46.14] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  47.19] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  48.14] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  49.19] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  50.14] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  51.19] util s1>s4  65%  s1>s5  11%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s5>s4  11%  s7>s4  65% | demand Mbps h1>srv1 4.0  h2>srv1 6.5  h3>srv1 6.5
+[  52.14] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 10.3  h2>srv1 6.5  h3>srv1 6.5
+[  53.20] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 10.3  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.2
+[  54.15] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 10.3  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.2
+[  55.11] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 10.3  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.2
+[  56.16] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 10.3  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.2
+[  57.11] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 10.3  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.2
+[  58.15] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 10.3  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.2
+[  59.20] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 10.3  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.2
+[  60.14] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 10.3  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.2
+[  61.19] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 10.3  h2>srv1 6.5  h3>srv1 6.5
+[  62.14] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 10.5  h2>srv1 6.5  h3>srv1 6.5
+[  63.19] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 11.3  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.2
+[  64.14] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 11.6  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.2
+[  65.19] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 11.7  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.2
+[  66.14] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 12.2  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.2
+[  67.19] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 12.3  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.2
+[  68.16] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 12.8  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.2
+[  69.11] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 13.0  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.2
+[  70.17] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 13.1  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.2
+[  71.13] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 13.1  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.2
+[  72.18] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 13.1  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.2
+[  73.13] util s1>s4  65%  s1>s5  98%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s4>s1   2%  s5>s4  98%  s7>s4  65% | demand Mbps h1>srv1 3.4  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.3
+[  74.18] util s1>s4  65%  s1>s5  24%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s5>s4  25%  s7>s4  65% | demand Mbps h1>srv1 2.2  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.3
+[  75.14] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h1>srv1 2.2  h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.3
+[  76.19] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.3
+[  77.14] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5  srv1>h1 0.3
+[  78.20] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  79.15] util s1>s4  65%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  80.21] util s1>s4  64%  s1>s5   0%  s1>s7  65%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0%  s7>s4  65% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  81.17] util s1>s4   0%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps h2>srv1 6.5  h3>srv1 6.5
+[  82.14] util s1>s4   0%  s1>s5   0%  s2>s4   0%  s2>s5   0%  s2>s6   0%  s2>s7   0%  s3>s6   0%  s3>s7   0% | demand Mbps h2>srv1 5.0  h3>srv1 5.1
+[  82.88] stopped, removed all org.amn.parking flow rules

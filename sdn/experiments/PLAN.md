@@ -24,15 +24,23 @@ Skenario dan metriknya sama dengan slide 14 presentasi.
 | Recovery time | Celah terpanjang antar balasan ping setelah link diputus | Link failure |
 
 Selain itu skrip juga mencatat:
-- Kapan router mendeteksi `LINK DOWN` dan kapan rute failover terpasang (diukur dari saat link diputus).
+- Kapan router mendeteksi `LINK DOWN` dan kapan rute failover terpasang (diukur dari saat link diputus). Di mode dynamic, router baru menulis `LINK DOWN` ke log setelah failover terpasang, jadi waktu deteksi diambil dari mode static.
+- Waktu reaksi router terhadap congestion (`react_s`): detik sejak trafik background mulai sampai router memindahkan flow pertama.
 - Berapa kali router memindahkan flow (`moves`).
+- Berapa kali ONOS mencabut link yang tidak diputus siapa pun (`link_flaps`). Lihat bagian 6.
 
 **Kenapa background-nya 2 × 6 Mbps, bukan 1 × 12 Mbps:**
 - Router hanya memindahkan flow dengan demand ≥ 0,1 Mbps, satu flow per ronde, dan hanya jika rute baru lebih murah.
 - Satu flow 12 Mbps tidak muat di detour mana pun (semua core link 10 Mbps), jadi router benar tidak memindahkannya.
 - Dengan dua flow 6 Mbps, router seharusnya memindahkan salah satunya ke s1 → s5 → s4 atau s1 → s7 → s4.
 
-**Repetisi:** setiap kombinasi diulang 5 kali, dan mode static dan dynamic dijalankan bergantian. Setiap run memulai router baru, sehingga semua run berangkat dari jalur terpendek. Total waktunya sekitar 30–35 menit.
+**Repetisi:** setiap kombinasi diulang 5 kali, dan mode static dan dynamic dijalankan bergantian. Sebelum setiap run, skrip menunggu sampai ONOS menampilkan ke-16 core link tanpa putus selama 15 detik. Setelah itu baru router baru dijalankan. Kalau router ternyata start saat ada link yang hilang, router di-restart. Dengan begitu semua run berangkat dari jalur terpendek dan tidak terpengaruh run sebelumnya. Total waktunya sekitar 35 menit.
+
+**Riwayat run:**
+- **Run 1** (`results/20261209-004059/`) tetap disimpan apa adanya. Dari run ini ditemukan dua masalah prosedur:
+  - Dua run normal-dynamic start saat ONOS sedang kehilangan link s1–s4, sisa efek tes TCP di run sebelumnya.
+  - Masa tunggu congestion 15 detik terlalu pendek, karena router baru bereaksi sekitar 13 detik setelah overload dimulai.
+- **Run 2** memperbaiki prosedurnya: ada penantian stabilitas link sebelum setiap run, dan `--settle` naik dari 15 ke 25 detik. Sistem yang diuji (topologi, router, parameter routing) tidak berubah.
 
 ## 2. Kenapa tidak bisa di Mac
 
@@ -110,13 +118,13 @@ Jalankan bertahap. Langkah berikutnya baru dijalankan kalau langkah sebelumnya l
 ```bash
 cd ~/sdn-smart-parking-system/sdn
 
-# A. Smoke test, sekitar 3 menit: hanya skenario normal, 1 kali
+# A. Smoke test, sekitar 4 menit: hanya skenario normal, 1 kali
 sudo python3 experiments/run_eval.py --reps 1 --scenarios normal
 
-# B. Cek cepat semua skenario, sekitar 7 menit: 1 repetisi
+# B. Cek cepat semua skenario, sekitar 8 menit: 1 repetisi
 sudo python3 experiments/run_eval.py --reps 1
 
-# C. Eksperimen penuh, sekitar 30–35 menit: 5 repetisi
+# C. Eksperimen penuh, sekitar 35 menit: 5 repetisi
 sudo python3 experiments/run_eval.py
 ```
 
@@ -126,17 +134,23 @@ Selama eksperimen berjalan:
 - Jangan mengetik apa pun di `mininet>`.
 - Jangan menjalankan `start_unity.py`. Skrip eksperimen akan menghentikannya kalau sedang jalan.
 
-**Catatan:** `run_eval.py` sudah dicek sintaks dan logika parsing-nya, tetapi **belum pernah dijalankan di Linux**. Smoke test (langkah A) gunanya untuk menangkap error sejak awal. Kalau ada traceback Python, kirim seluruh outputnya.
+**Catatan:** `run_eval.py` sudah berjalan penuh di Ubuntu 24.04 (run 1). Logika penantian dan restart router untuk run 2 baru diuji lewat simulasi, belum di Linux. Karena itu tetap jalankan smoke test (langkah A) dulu. Saat menunggu, skrip mungkin mencetak `router started while ONOS was missing a link; restarting it`. Pesan itu normal selama tidak muncul tiga kali berturut-turut. Kalau ada traceback Python, kirim seluruh outputnya.
 
 ## 6. Tanda hasilnya wajar
 
-Batas angka di bawah diturunkan dari konfigurasi topologi, bukan dari hasil ukur.
+Batas RTT dan throughput di bawah diturunkan dari konfigurasi topologi. Angka `react_s` diambil dari hasil run 1.
 
 | Skenario | Static | Dynamic |
 |---|---|---|
-| Normal | RTT sedikit di atas 4 ms (delay 2 ms × 2 arah di satu core link), loss 0%, TCP sedikit di bawah 10 Mbps, `moves=0` | Sama dengan static, `moves=0` |
-| Congestion | RTT jauh lebih tinggi daripada normal, loss > 0%, TCP jauh di bawah 10 Mbps, `moves=0` | `router.out` memuat `MOVE h2>srv1` atau `MOVE h3>srv1` ke `s1-s5-s4` atau `s1-s7-s4`. `moves` ≥ 1, RTT mendekati normal |
+| Normal | RTT sedikit di atas 4 ms (delay 2 ms × 2 arah di satu core link), loss 0%, TCP sedikit di bawah 10 Mbps, `moves=0` | Sama dengan static: RTT sekitar 4 ms di **semua** run. `moves=0`, kecuali ada `link_flaps` |
+| Congestion | RTT jauh lebih tinggi daripada normal, loss > 0%, TCP jauh di bawah 10 Mbps, `moves=0` | `router.out` memuat `MOVE h2>srv1` atau `MOVE h3>srv1` ke `s1-s5-s4` atau `s1-s7-s4`. `react_s` sekitar 10–15 detik, RTT mendekati normal |
 | Link failure | `recovery_ms=None` (tidak pulih), loss besar | `recovery_ms` berupa angka (milidetik). `router.out` memuat `LINK DOWN s1>s4` lalu `MOVE ... (failover)` |
+
+**`link_flaps` > 0 bukan error.** ONOS mendeteksi link lewat paket LLDP, yang mengantre di queue yang sama dengan data. Saat link s1–s4 jenuh (congestion, atau tes TCP), LLDP ikut terbuang dan ONOS mencabut link itu selama kurang dari satu detik. Di run 1, ini terjadi di semua run congestion.
+
+Di mode dynamic, flap seperti ini memicu failover untuk sekitar 66 pasangan host, sehingga `moves` melonjak. Itu perilaku sistem yang sebenarnya, jadi tetap dicatat dan jangan dihindari.
+
+Yang **tidak** boleh terjadi adalah flap di **awal** run, karena prosedur baru seharusnya mencegahnya.
 
 Kalau hasilnya tidak sesuai tabel ini, kirim `runs.jsonl` dan file `router.out` dari run yang bermasalah.
 

@@ -4,7 +4,7 @@
 Run while parking_topo.py is up with its default links (terminal 1). In terminal 2:
     cd ~/sdn-smart-parking-system/sdn
     sudo python3 experiments/run_eval.py --onos 127.0.0.1                 # 5 reps, ~35 min
-    sudo python3 experiments/run_eval.py --reps 1 --scenarios normal      # smoke test, ~3 min
+    sudo python3 experiments/run_eval.py --reps 1 --scenarios normal      # smoke test, ~4 min
 Do not run start_unity.py at the same time (this script stops it).
 
 It tests the SDN design only: everything is measured host to host inside Mininet, camera
@@ -18,12 +18,23 @@ Metrics (normal and congestion):
   loss_pct    packet loss: share of those pings without a reply
   tcp_mbps    throughput: TCP iperf h1 -> srv1 for 15 s
   bg_loss_pct congestion only: UDP loss of the two background flows
+  react_s     congestion only: seconds from the start of the background traffic to the
+              router's first congestion-driven move (None in static mode)
 Metrics (linkfail):
   recovery_ms longest gap between ping replies once the link is cut (None = never recovered)
-  detect_ms / reroute_ms  when the router logged LINK DOWN / its failover MOVE, after the cut
-Every run starts a fresh router (run_router.py --mode static|dynamic), so each repetition
-begins on the shortest paths. Output: experiments/results/<date-time>/ with raw files per
-run and runs.jsonl (one line per run). Then: python3 experiments/analyze.py <that folder>
+  detect_ms / reroute_ms  when the router logged LINK DOWN / its failover MOVE, after the cut.
+              In dynamic mode the router logs LINK DOWN only after it installed the failover,
+              so the detection delay is the static-mode detect_ms.
+Every run:
+  link_flaps  links ONOS dropped although nobody cut them (linkfail: the deliberate cut is
+              not counted). ONOS learns links from LLDP probes, which wait in the same queue
+              as the data, so a saturated link can lose its probes and vanish for a moment.
+  moves       routing changes the router made (failover moves count one per host pair)
+Every run waits until ONOS has shown all 16 core links for --stable-secs, then starts a
+fresh router (run_router.py --mode static|dynamic); a router that starts while a link is
+missing is restarted. So each repetition begins on the shortest paths, untouched by the
+previous run. Output: experiments/results/<date-time>/ with raw files per run and
+runs.jsonl (one line per run).
 """
 import argparse
 import json
@@ -123,23 +134,58 @@ def wait_links(n, timeout):
     return False
 
 
+def wait_stable(n, secs, timeout):
+    """True once ONOS has shown all n core links without a gap for `secs` seconds.
+    A link that lost its LLDP probes during the previous run (saturated queue) is still
+    listed for a while, then dropped and re-learned (ONOS defaults: a probe every 3 s,
+    a link dropped after 10 s without one); waiting longer than that lets it settle."""
+    t0 = time.time()
+    since = None
+    while time.time() - t0 < timeout:
+        if core_links() == n:
+            since = since or time.time()
+            if time.time() - since >= secs:
+                return True
+        else:
+            since = None
+        time.sleep(0.5)
+    return False
+
+
 def set_link(state):
     for sw, port in CUT:
         subprocess.check_call(['ip', 'link', 'set', '%s-eth%d' % (sw, port), state])
 
 
 def start_router(mode, d):
-    out = os.path.join(d, 'router.out')
-    p = spawn([sys.executable, '-u', os.path.join(SDN, 'run_router.py'), '--onos', A.onos,
-               '--mode', mode, '--log', os.path.join(d, 'router.jsonl')], out)
-    t0 = time.time()
-    while 'installed shortest paths' not in open(out).read():
-        if p.poll() is not None:
-            abort('router exited, see %s' % out)
-        if time.time() - t0 > 300:
-            abort('router did not install its paths within 300 s, see %s' % out)
-        time.sleep(0.5)
-    time.sleep(3)                                   # let the rules reach the switches
+    """Start a fresh router once the core links are stable. If it saw only part of the
+    links at start, or ONOS dropped one during its first seconds, its shortest paths may
+    avoid that link: stop it and start again (up to 3 attempts)."""
+    out, log = os.path.join(d, 'router.out'), os.path.join(d, 'router.jsonl')
+    for attempt in range(1, 4):
+        if not wait_stable(CORE_LINKS, A.stable_secs, 120):
+            abort('ONOS core links not stable for %.0f s (sees %d of %d)'
+                  % (A.stable_secs, core_links(), CORE_LINKS))
+        if os.path.exists(log):
+            os.remove(log)
+        p = spawn([sys.executable, '-u', os.path.join(SDN, 'run_router.py'), '--onos', A.onos,
+                   '--mode', mode, '--log', log], out)
+        t0 = time.time()
+        while 'installed shortest paths' not in open(out).read():
+            if p.poll() is not None:
+                abort('router exited, see %s' % out)
+            if time.time() - t0 > 300:
+                abort('router did not install its paths within 300 s, see %s' % out)
+            time.sleep(0.5)
+        time.sleep(3)                               # let the rules reach the switches
+        all_links = '(%d links' % (2 * CORE_LINKS) in open(out).read()
+        dropped = [e for e in router_events(d) if e.get('event') == 'link_down']
+        if all_links and not dropped:
+            break
+        say('    router started while ONOS was missing a link; restarting it (attempt %d)' % attempt)
+        stop(p, wait=15)
+    else:
+        abort('router kept starting while ONOS was missing a link, see %s' % out)
     for _ in range(10):
         if su.ping(SRC, DST, 1):
             return p
@@ -215,6 +261,13 @@ def count_moves(d):
     return len([e for e in router_events(d) if e.get('event') == 'move'])
 
 
+def link_flaps(d, cut=None):
+    """link_down events nobody caused; with cut = time of a deliberate cut, the events of
+    that cut (within 5 s after it) are not counted."""
+    return len([e for e in router_events(d) if e.get('event') == 'link_down'
+                and not (cut is not None and cut - 0.5 <= e.get('t', 0) <= cut + 5)])
+
+
 # ------------------------------------------------------------------ scenarios
 def run_normal(d, mode):
     r = start_router(mode, d)
@@ -223,6 +276,7 @@ def run_normal(d, mode):
     finally:
         stop(r, wait=15)
     m['moves'] = count_moves(d)
+    m['link_flaps'] = link_flaps(d)
     return m
 
 
@@ -241,6 +295,7 @@ def run_congestion(d, mode):
             clients.append(spawn(mx(h) + ['iperf', '-c', IP[DST], '-u', '-b', '%gM' % A.bg_mbps,
                                           '-t', str(bg_secs), '-p', str(5301 + i), '-y', 'C'],
                                  os.path.join(d, 'bg_%s_client.txt' % h)))
+        t_bg = time.time()
         procs += clients
         time.sleep(A.settle)                        # dynamic: router sees the overload and reacts
         m = measure(d, 'congestion')
@@ -267,7 +322,13 @@ def run_congestion(d, mode):
         if rows:
             losses.append(float(rows[-1][12]))
     m['bg_loss_pct'] = mean(losses)
+    m['react_s'] = None
+    for e in router_events(d):
+        if e.get('event') == 'move' and 'congested' in e.get('why', '') and e.get('t', 0) >= t_bg:
+            m['react_s'] = e['t'] - t_bg
+            break
     m['moves'] = count_moves(d)
+    m['link_flaps'] = link_flaps(d)
     return m
 
 
@@ -310,6 +371,7 @@ def run_linkfail(d, mode):
         if e.get('event') == 'move' and e.get('why') == 'failover' and m['reroute_ms'] is None:
             m['reroute_ms'] = (e['t'] - t_down) * 1000.0
     m['moves'] = count_moves(d)
+    m['link_flaps'] = link_flaps(d, cut=t_down)
     return m
 
 
@@ -396,7 +458,10 @@ def main():
     ap.add_argument('--bg-mbps', type=float, default=6.0, help='UDP rate of each background flow')
     ap.add_argument('--pings', type=int, default=100, help='pings at 5/s for the RTT test')
     ap.add_argument('--tcp-secs', type=int, default=15)
-    ap.add_argument('--settle', type=float, default=15, help='s of background traffic before measuring')
+    ap.add_argument('--settle', type=float, default=25,
+                    help='s of background traffic before measuring (the router needs ~13 s to react)')
+    ap.add_argument('--stable-secs', type=float, default=15,
+                    help='s all core links must stay up in ONOS before each run starts')
     ap.add_argument('--fail-secs', type=int, default=12, help='length of the link-failure ping')
     ap.add_argument('--cut-at', type=float, default=3, help='s into that ping when s1-s4 is cut')
     ap.add_argument('--out', default=os.path.join(HERE, 'results', time.strftime('%Y%m%d-%H%M%S')))
@@ -425,7 +490,7 @@ def main():
                     runs.flush()
                     say('    ' + ', '.join('%s=%s' % (k, '%.1f' % v if isinstance(v, float) else v)
                                            for k, v in sorted(m.items()) if k != 't_down'))
-        say('done. Copy %s to your laptop and run: python3 experiments/analyze.py <folder>' % A.out)
+        say('done. Results in %s (runs.jsonl has one line per run)' % A.out)
     except Abort as e:
         say('ERROR: %s' % e)
     except KeyboardInterrupt:

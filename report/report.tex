@@ -103,7 +103,7 @@ The parts below are described in the order a camera frame passes through them, f
 
 \noindent\begin{minipage}[t]{0.53\textwidth}
 \vspace{0pt}
-The parking area is a Unity scene with three lots along one main road, each next to its own building. Lot~1 has three rows (zones A--C, 30 slots), Lot~2 is L-shaped (zones A--B, 20 slots) and Lot~3 is U-shaped (zones A--C, 30 slots). Sixteen cameras watch the 80 slots, five slots each, numbered A01--A05, A06--A10 and so on. Cars come in from the main road and pick a lot at random. If they find a space they park for 15~s to 4~min; if not, they circle the lot up to five times and then give up. A road-traffic slider sets how many cars are on the road, from 4 to 30. Each lot settles at its new level within about 5~s, which makes changes easy to see in the app. Every camera produces a 960$\times$270 JPEG frame twice per second, about 10~Mbps for all cameras together.
+The parking area is a Unity scene with three lots along one main road, each next to its own building. Lot~1 has three rows (zones A--C, 30 slots), Lot~2 is L-shaped (zones A--B, 20 slots) and Lot~3 is U-shaped (zones A--C, 30 slots). Sixteen cameras watch the 80 slots, five slots each, numbered A01--A05, A06--A10 and so on. Cars come in from the main road and pick a lot at random. If they find a space they park for 15~s to 4~min; if not, they circle the lot up to five times and then give up. A road-traffic slider sets how many cars are on the road, from 4 to 30. Cars arrive within about 15~s when traffic goes up and leave within about 5~s when it goes down, which makes changes easy to see in the app. The control panel can also turn individual cameras off; their labels in the map turn red, which lets us test the missing-data case. Every camera produces a 960$\times$270 JPEG frame twice per second, about 10~Mbps for all cameras together.
 \end{minipage}\hfill
 \begin{minipage}[t]{0.44\textwidth}
 \vspace{0pt}\centering
@@ -165,7 +165,7 @@ where $u$ is the utilisation the link would have with that flow on it. Below 70\
 
 \emph{Rule 3, link failure recovery.} The application checks the ONOS link list ten times per second. When a link disappears, every host pair that used it gets a new path in one batch. Thanks to the ring, the detour is just one hop longer and still ends at the same server, for example s1--s5--s4 instead of s1--s4.
 
-\emph{Rule 4, server failover.} If a server cannot be reached at all (the server, its link or its switch is down), the relay hands its cameras to the reachable server with the fewest cameras and moves them back when it returns. Results still land in the right lot because the cloud side reads the lot from the camera name.
+\emph{Rule 4, server failover and load balancing.} If a server cannot be reached, or its GPU stops answering, the relay moves its cameras to the server with the fewest cameras. When a server comes back, its own cameras return and moved cameras are rebalanced, so the live servers carry about the same number. Results still land in the right lot because the cloud side reads the lot from the camera name.
 
 Rule~4 decides which server a camera uses, and rules 1--3 decide the path to that server. Congestion only ever changes the path.
 
@@ -204,7 +204,7 @@ Rule~4 decides which server a camera uses, and rules 1--3 decide the path to tha
 \panel{13.05}{%
   \draw[red!75!black, line width=1.1pt] (x.south west) -- (x.north east) (x.north west) -- (x.south east);
   \draw[path, red!75!black] (c)--(a); \draw[path, red!75!black] (a)--(d); \draw[path, red!75!black] (d)--(y);
-  \node[title] at (1.6,-0.75) {(d) srv1 unreachable: camera\\moves to the least busy server};}
+  \node[title] at (1.6,-0.75) {(d) srv1 unreachable: camera moves\\to the server with the fewest cameras};}
 \end{tikzpicture}
 \caption{The SDN policy in four situations. Green: normal path. Orange: rerouted path to the same server. Red: path to another server.}
 \label{fig:policy}
@@ -212,7 +212,7 @@ Rule~4 decides which server a camera uses, and rules 1--3 decide the path to tha
 
 \subsection{Inference (Kaggle + YOLO)}
 
-On each server host, the receiver keeps only the three newest frames per camera, and a forwarder sends the newest one over HTTPS to that server's inference process on Kaggle, which runs on its own T4 GPU. We annotated 100 frames from the simulator by hand and fine-tuned YOLO11n, the smallest YOLO11 model, on them. The model keeps every car it finds with a confidence of 0.25 or more, and the server reduces each box to its centre point. Each camera covers five slots with fixed outlines. A slot holding a car centre is occupied, and a slot without one is empty (Fig.~\ref{fig:detect}). A new status has to show up on two frames in a row before the server writes it, which stops a passing car from flipping a slot.
+On each server host, the receiver keeps only the three newest frames per camera, and a forwarder sends the newest one over HTTPS to that server's inference process on Kaggle, which runs on its own T4 GPU. We annotated 100 frames from the simulator by hand and fine-tuned YOLO11n, the smallest YOLO11 model, on them. The model keeps every car it finds with a confidence of 0.25 or more, and the server reduces each box to its centre point. Each camera covers five slots with fixed outlines. A slot holding a car centre is occupied, and a slot without one is empty (Fig.~\ref{fig:detect}). A new status has to show up on two frames in a row before the server writes it, which stops a passing car from flipping a slot. For the final demo, our own computers (RTX 5070 Ti, RTX 3050 Laptop, Apple M4) and a Colab T4 ran the same code in place of Kaggle; a GPU that stops answering for 6~s triggers Rule~4.
 
 \begin{figure}[H]
 \centering
@@ -273,7 +273,7 @@ We tested the network on its own, host to host inside Mininet, to measure the SD
 \item \emph{Link failure}: h1 pings srv1 every 10~ms, and link s1--s4 is cut after 3~s.
 \end{itemize}
 
-\begin{table}[H]
+\begin{table}[tbp]
 \centering
 \caption{Static vs.\ dynamic routing, mean ± standard deviation over five runs. $\downarrow$~lower is better, $\uparrow$~higher is better. Bold: the better result where the two modes differ.}
 \label{tab:results}
@@ -298,7 +298,7 @@ Link failure & Ping loss (\%) $\downarrow$  & 72.5 ± 0.1           & \textbf{0.
 \end{table}
 
 
-Table~\ref{tab:results} uses ping RTT for latency and TCP for throughput. With no extra traffic the two modes are identical, and the policy adds no cost when the network is quiet. Under congestion, static routing keeps h1 on the overloaded link. The queue there fills up to 1000 packets, which take 1.2~s to drain at 10~Mbps. Ping RTT climbs to 1.2~s, half of the pings are lost and TCP gets only 0.05~Mbps. Our policy moves one of the 6~Mbps flows to s1--s5--s4, and the two paths then carry 65\% each. Latency and throughput stay close to their no-traffic values. When the TCP test starts, the policy moves that flow too, onto a third path, s1--s7--s4. This happened in two runs; in the other three, the LLDP problem in Section~\ref{sec:challenges} had already put h1 on an empty path.
+Table~\ref{tab:results} uses ping RTT for latency and TCP for throughput. With no extra traffic the two modes are identical, and the policy adds no cost when the network is quiet. Under congestion, static routing keeps h1 on the overloaded link. The queue there fills up to 1000 packets, which take 1.2~s to drain at 10~Mbps. Ping RTT climbs to 1.2~s, half of the pings are lost and TCP gets only 0.05~Mbps. Our policy moves one of the 6~Mbps flows to s1--s5--s4, and the two paths then carry 65\% each. Latency and throughput stay close to their no-traffic values. When the TCP test starts, the policy moves that flow too, onto a third path, s1--s7--s4. This happened in two runs. In the other three, h1 was already on an empty path: under heavy load ONOS briefly lost a link (its LLDP discovery probes wait in the same full queue as the data), and our application rerouted around it.
 
 The first move takes 12.6~s, which is slower than we would like. The link shows 100\% within 2--4~s, but the per-flow byte counters only reach our application about 16~s after it installs its rules, and it waits for a second reading before acting. Later in the same runs it moved the TCP flow within about a second. The delay comes from the statistics starting up, not from the policy itself. After a link cut, static routing never recovers. Our policy reroutes all 134 affected host pairs at once, and traffic resumes after 95~ms on average, at the cost of about eight pings.
 
@@ -306,30 +306,7 @@ The first move takes 12.6~s, which is slower than we would like. The link shows 
 
 \subsection{End-to-end run}
 
-We also ran the whole chain at once: Unity cameras, the SDN, the Kaggle servers, Firestore and the app. The screenshots in Fig.~\ref{fig:app} come from that run. The lot list showed 15 free spaces in Lot~1, and a few seconds later its map showed 18 of 30, as cars kept coming and going.
-
-%=====================================================================
-\section{Challenges and Solutions}\label{sec:challenges}
-
-\begin{table}[H]
-\centering
-\small
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.21\textwidth}
-                               >{\raggedright\arraybackslash}X
-                               >{\raggedright\arraybackslash}X@{}}
-\toprule
-Problem & Cause & Solution \\
-\midrule
-ONOS could not react to congestion & Its default forwarding app only installs shortest paths. & We turned it off and wrote our own routing application on the ONOS REST API. \\
-Flows bounced between paths & Port statistics lag by one reading, so a moved flow still showed up on its old link. & One move per round, a 2~s wait after each move, at most one move per flow every 10~s, and a minimum cost gain. \\
-Links vanished under heavy load & ONOS finds links with LLDP probes, which wait in the same queue as data. On a link that stays full for 10--14~s the probes are lost and ONOS drops the link, and our application treated this as a real failure. & Found during testing. The tests now wait until ONOS shows all links before each run. Next step: confirm a failure with OpenFlow port-status messages before rerouting. \\
-Frames stopped reaching Kaggle & The free Cloudflare tunnel to each notebook can die, and the emulation machine has an old clock and old CA certificates. & A notebook cell restarts the tunnel and prints new forwarder commands; the forwarder skips the certificate check. \\
-A passing car flipped a slot & A single frame can catch a car driving through. & A status must read the same on two frames in a row. \\
-The app showed old colours when a camera stopped & Firestore keeps the last written status. & Each server writes camera heartbeats; slots turn grey after 30~s of silence. \\
-\bottomrule
-\end{tabularx}
-\end{table}
+We also ran the whole chain at once: Unity cameras, the SDN, the Kaggle servers, Firestore and the app. The screenshots in Fig.~\ref{fig:app} come from that run. The lot list showed 15 free spaces in Lot~1, and a few seconds later its map showed 18 of 30, as cars kept coming and going. In the final demo we also turned camera A1 of Lot~1 off: slots A01--A05 kept their last status until it went stale, then turned grey as ``No data'', while the other cameras kept updating.
 
 %=====================================================================
 \section{Work Distribution}

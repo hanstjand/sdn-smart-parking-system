@@ -1,0 +1,366 @@
+% SDN-Enabled Cloud-Based Smart Parking System: project report
+% Advance Modern Network, NTUST
+% Compile with XeLaTeX (needed for the Chinese author name):
+%   latexmk -xelatex report.tex
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[a4paper,margin=1.9cm]{geometry}
+\usepackage{amsmath}
+\usepackage{fontspec}
+\usepackage{unicode-math}
+\setmainfont{texgyretermes}[
+  Extension      = .otf,
+  UprightFont    = *-regular,
+  BoldFont       = *-bold,
+  ItalicFont     = *-italic,
+  BoldItalicFont = *-bolditalic]
+\setsansfont{texgyreheros}[
+  Extension      = .otf,
+  UprightFont    = *-regular,
+  BoldFont       = *-bold,
+  ItalicFont     = *-italic,
+  BoldItalicFont = *-bolditalic]
+\setmathfont{texgyretermes-math.otf}
+
+% Chinese author name: use the first CJK font that is installed
+\usepackage{xeCJK}
+\IfFontExistsTF{Songti TC}{\setCJKmainfont[AutoFakeBold=2]{Songti TC}}{%
+  \IfFontExistsTF{Noto Serif CJK TC}{\setCJKmainfont[AutoFakeBold=2]{Noto Serif CJK TC}}{%
+    \setCJKmainfont[AutoFakeBold=2]{FandolSong-Regular.otf}}}
+
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{dirtree}
+\usepackage{titlesec}
+\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\titleformat{\section}{\sffamily\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\sffamily\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\titlespacing*{\subsection}{0pt}{7pt}{3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\textfloatsep}{8pt}
+\setlength{\intextsep}{6pt}
+\setlist{nosep, leftmargin=1.2em}
+
+\newcommand{\dir}{\ensuremath{\rightarrow}}  % directed link or flow
+
+\begin{document}
+
+\begin{center}
+{\sffamily\LARGE\bfseries SDN-Enabled Cloud-Based Smart Parking System}\\[3pt]
+{\sffamily\large Project Report}\\[6pt]
+雲椲荃 (D11515004) \quad·\quad Hans Tjandra (M11415814)\\
+Advance Modern Network, National Taiwan University of Science and Technology \quad·\quad December 2026
+\end{center}
+\vspace{2pt}
+
+%=====================================================================
+\section{Project Overview}
+
+The goal of this project is to show drivers which parking spaces are free in real time, and to keep that information coming when the network is under stress. Sixteen cameras in a simulated car park send their frames through a software-defined network (SDN) to four cloud servers. There, a YOLO model finds the cars and the servers work out which slots are taken. The result goes to a database, and a web app reads it and shows the free spaces. Meanwhile the SDN controller watches the network. It moves camera traffic off congested links, detours around broken ones and, if a server cannot be reached, hands its cameras to another server. Fig.~\ref{fig:overview} shows the whole system.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum height=11mm,
+              text width=22mm, fill=gray!8},
+  arr/.style={-{Stealth[length=2mm]}, semithick},
+  lab/.style={font=\scriptsize, above, inner sep=1.5pt}]
+\node[box] (u) at (0,0)      {Unity simulator\\3 lots, 80 slots\\16 cameras};
+\node[box] (n) at (2.9,0)    {Mininet + ONOS\\7 switches\\SDN policy};
+\node[box] (s) at (5.8,0)    {Server hosts\\srv1--srv4\\frame receivers};
+\node[box] (k) at (8.7,0)    {Kaggle\\4 GPUs\\YOLO11n};
+\node[box] (f) at (11.6,0)   {Firebase\\Firestore\\slot status};
+\node[box] (a) at (14.5,0)   {ParkSmart\\web app\\(PWA)};
+\draw[arr] (u) -- (n);
+\draw[arr] (n) -- (s);
+\draw[arr] (s) -- (k);
+\draw[arr] (k) -- (f);
+\draw[arr] (f) -- (a);
+\end{tikzpicture}
+\caption{Overall system. Camera frames move from left to right; the app only reads from Firestore.}
+\label{fig:overview}
+\end{figure}
+
+%=====================================================================
+\section{System Design}
+
+The parts below are described in the order a camera frame passes through them, from the parking lot to the driver's phone.
+
+\subsection{Parking Simulator (Unity)}
+
+\noindent\begin{minipage}[t]{0.53\textwidth}
+\vspace{0pt}
+The parking area is a Unity scene with three lots along one main road, each next to its own building. Lot~1 has three rows (zones A--C, 30 slots), Lot~2 is L-shaped (zones A--B, 20 slots) and Lot~3 is U-shaped (zones A--C, 30 slots). Sixteen cameras watch the 80 slots, five slots each, numbered A01--A05, A06--A10 and so on. Cars come in from the main road and pick a lot at random. If they find a space they park for 15~s to 4~min; if not, they circle the lot up to five times and then give up. A road-traffic slider sets how many cars are on the road, from 4 to 30. Each lot settles at its new level within about 5~s, which makes changes easy to see in the app. Every camera produces a 960$\times$270 JPEG frame twice per second, about 10~Mbps for all cameras together.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.44\textwidth}
+\vspace{0pt}\centering
+\includegraphics[width=\linewidth]{figures/unity.jpg}
+\captionof{figure}{The Unity simulator, all-lots view at 100\% road traffic. The panel on the left switches views, sets the traffic and connects the cameras to the SDN.}
+\label{fig:unity}
+\end{minipage}
+
+\subsection{Network Topology (Mininet)}
+
+Mininet emulates the network on one Linux machine, with one host per camera (h1--h16). Unity sends its frames over TCP to a relay, which uploads each frame by HTTP from inside that camera's host. This way every frame travels through the emulated network rather than around it. The hosts sit on three lot switches (s1--s3, one per lot). Four server switches (s4--s7) each connect one server host (srv1--srv4), where a receiver stores the incoming frames. Every lot switch has a link to every server switch, which puts any server two hops away from any camera. The server switches also form a ring s4--s5--s6--s7--s4 that provides a detour when a link breaks. All seven switches are Open vSwitch instances controlled by ONOS over OpenFlow~1.3. Links between switches run at 10~Mbps with 2~ms delay, and host links at 100~Mbps.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.85,
+  sw/.style={draw, circle, fill=white, inner sep=1.2pt, minimum size=6.5mm, font=\small},
+  hb/.style={draw, rounded corners=1.5pt, fill=gray!10, font=\scriptsize, align=center, inner sep=2.5pt},
+  mesh/.style={gray!70, thin},
+  ring/.style={blue!70!black, very thick}]
+\node[sw] (s1) at (2.0,2.1) {s1};
+\node[sw] (s2) at (5.0,2.1) {s2};
+\node[sw] (s3) at (8.0,2.1) {s3};
+\node[sw] (s4) at (1.0,0) {s4};
+\node[sw] (s5) at (4.0,0) {s5};
+\node[sw] (s6) at (7.0,0) {s6};
+\node[sw] (s7) at (10.0,0) {s7};
+\node[hb] (L1) at (2.0,3.2) {Lot 1: h1--h6};
+\node[hb] (L2) at (5.0,3.2) {Lot 2: h7--h10};
+\node[hb] (L3) at (8.0,3.2) {Lot 3: h11--h16};
+\node[hb, fill=orange!15] (U) at (-1.6,3.2) {Unity cameras\\via relay};
+\draw[-{Stealth[length=2mm]}, semithick] (U) -- (L1);
+\foreach \s/\l in {s1/L1, s2/L2, s3/L3} \draw (\s) -- (\l);
+\foreach \s/\n in {s4/1, s5/2, s6/3, s7/4} {
+  \node[hb] (v\n) at ($(\s)+(0,-0.95)$) {srv\n};
+  \draw (\s) -- (v\n);
+}
+\foreach \a in {s1,s2,s3}
+  \foreach \b in {s4,s5,s6,s7}
+    \draw[mesh] (\a) -- (\b);
+\draw[ring] (s4) -- (s5) -- (s6) -- (s7);
+\draw[ring, rounded corners=3pt] (s4.west) -- (0.25,0) -- (0.25,-1.6) -- (10.75,-1.6) -- (10.75,0) -- (s7.east);
+\node[font=\scriptsize, blue!70!black, anchor=west] at (10.85,-0.8) {ring};
+\end{tikzpicture}
+\caption{Network topology. Lot switches s1--s3 link to every server switch s4--s7 (grey), and the server switches form a ring (blue). Each server host runs a frame receiver. ONOS controls all seven switches.}
+\label{fig:topo}
+\end{figure}
+
+\subsection{SDN Policy (ONOS)}
+
+ONOS's built-in forwarding sticks to shortest paths and ignores load. We turned it off and wrote our own routing application in Python, which talks to ONOS through its REST API: it reads the topology and the traffic statistics and installs flow rules. Before any traffic flows, it installs rules for every pair of hosts (380 pairs), matching source and destination MAC addresses. The policy has four rules (Fig.~\ref{fig:policy}).
+
+\emph{Rule 1, shortest path.} Every camera has a home server, and each server gets four cameras, which keeps all four GPUs busy. At start-up each host pair gets its shortest path. For a camera this means lot switch \dir{} server switch \dir{} server, for example h1 \dir{} s1 \dir{} s4 \dir{} srv1.
+
+\emph{Rule 2, congestion-aware rerouting.} Once per second the application reads how busy each link is (port statistics) and how much each host pair is sending (the byte counter of the pair's first rule). If a link goes above 70\% utilisation, it looks for a flow to move, smallest first, and computes paths with this link cost:
+\[
+  \text{cost} = 1 + 10 \cdot \frac{\max(0,\; u - 0.7)}{0.3},
+\]
+where $u$ is the utilisation the link would have with that flow on it. Below 70\% a link costs 1, so a two-hop detour costs 2. Above 70\% the cost climbs fast, and an overloaded link soon costs more than the detour. We added limits to stop flows from bouncing between paths. A flow moves only if the new path is cheaper by more than 0.5, the same flow moves at most once every 10~s, and the application makes one move per round, then waits 2~s for the statistics to catch up. Flows under 0.1~Mbps stay where they are. Once the congestion is gone, flows on a detour return to their shortest path.
+
+\emph{Rule 3, link failure recovery.} The application checks the ONOS link list ten times per second. When a link disappears, every host pair that used it gets a new path in one batch. Thanks to the ring, the detour is just one hop longer and still ends at the same server, for example s1--s5--s4 instead of s1--s4.
+
+\emph{Rule 4, server failover.} If a server cannot be reached at all (the server, its link or its switch is down), the relay hands its cameras to the reachable server with the fewest cameras and moves them back when it returns. Results still land in the right lot because the cloud side reads the lot from the camera name.
+
+Rule~4 decides which server a camera uses, and rules 1--3 decide the path to that server. Congestion only ever changes the path.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  n/.style={draw, circle, fill=white, inner sep=0.6pt, minimum size=5.6mm, font=\scriptsize},
+  srv/.style={draw, rounded corners=1pt, fill=gray!10, inner sep=1.5pt, font=\scriptsize},
+  base/.style={gray!60, thin},
+  path/.style={-{Stealth[length=1.8mm]}, line width=1.3pt},
+  title/.style={font=\scriptsize, align=center, text width=37mm}]
+\newcommand{\panel}[2]{%
+  \begin{scope}[shift={(#1,0)}]
+    \node[srv] (c) at (0,0.65) {cam};
+    \node[n] (a) at (0.95,0.65) {s1};
+    \node[n] (b) at (2.05,1.3) {s4};
+    \node[n] (d) at (2.05,0) {s5};
+    \node[srv] (x) at (3.2,1.3) {srv1};
+    \node[srv] (y) at (3.2,0) {srv2};
+    \draw[base] (c)--(a) (a)--(b) (a)--(d) (b)--(d) (b)--(x) (d)--(y);
+    #2
+  \end{scope}}
+\panel{0}{%
+  \draw[path, green!50!black] (c)--(a); \draw[path, green!50!black] (a)--(b); \draw[path, green!50!black] (b)--(x);
+  \node[title] at (1.6,-0.75) {(a) Normal: shortest path\\to the camera's own server};}
+\panel{4.35}{%
+  \draw[path, green!50!black] (a)--(b); \draw[path, green!50!black] (b)--(x);
+  \draw[path, orange!90!black] (c)--(a); \draw[path, orange!90!black] (a)--(d); \draw[path, orange!90!black] (d)--(b);
+  \node[font=\tiny, red!75!black] at (1.25,1.32) {$>$70\%};
+  \node[title] at (1.6,-0.75) {(b) Congestion: one flow moves\\to a less loaded path};}
+\panel{8.7}{%
+  \draw[red!75!black, line width=1.3pt] (a)--(b);
+  \node[red!75!black, font=\bfseries] at ($(a)!0.5!(b)$) {$\times$};
+  \draw[path, orange!90!black] (c)--(a); \draw[path, orange!90!black] (a)--(d); \draw[path, orange!90!black] (d)--(b); \draw[path, orange!90!black] (b)--(x);
+  \node[title] at (1.6,-0.75) {(c) Link s1--s4 down: detour\\over the ring, same server};}
+\panel{13.05}{%
+  \draw[red!75!black, line width=1.1pt] (x.south west) -- (x.north east) (x.north west) -- (x.south east);
+  \draw[path, red!75!black] (c)--(a); \draw[path, red!75!black] (a)--(d); \draw[path, red!75!black] (d)--(y);
+  \node[title] at (1.6,-0.75) {(d) srv1 unreachable: camera\\moves to the least busy server};}
+\end{tikzpicture}
+\caption{The SDN policy in four situations. Green: normal path. Orange: rerouted path to the same server. Red: path to another server.}
+\label{fig:policy}
+\end{figure}
+
+\subsection{Inference (Kaggle + YOLO)}
+
+On each server host, the receiver keeps only the three newest frames per camera, and a forwarder sends the newest one over HTTPS to that server's inference process on Kaggle, which runs on its own T4 GPU. We annotated 100 frames from the simulator by hand and fine-tuned YOLO11n, the smallest YOLO11 model, on them. The model keeps every car it finds with a confidence of 0.25 or more, and the server reduces each box to its centre point. Each camera covers five slots with fixed outlines. A slot holding a car centre is occupied, and a slot without one is empty (Fig.~\ref{fig:detect}). A new status has to show up on two frames in a row before the server writes it, which stops a passing car from flipping a slot.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/detection_slots.png}
+\caption{Detection on camera CAM-B2. Dashed blue: YOLO boxes. White dots: box centres. Red and green outlines: occupied and empty slots.}
+\label{fig:detect}
+\end{figure}
+
+\subsection{Database and App (Firestore + ParkSmart)}
+
+The servers write the slot status to Firebase Firestore, organised as lots \dir{} slots \dir{} status. Each lot document holds the lot's name, building and slot map. Under it, the \emph{slots} subcollection has one document per slot (status, confidence, update time), and the \emph{heartbeats} subcollection records when each camera last reported (Fig.~\ref{fig:app}, left). Servers write a slot only when its status changes, which keeps us inside Firestore's free quota. ParkSmart is a React web app that can be installed on a phone. It listens to Firestore and updates within seconds, without a reload. The lot list shows the free spaces in each lot and recommends one. Tapping a lot opens a live map: free slots are green, occupied ones red, and slots without data grey. If a camera stays silent for 30~s, its five slots turn grey, and the driver sees that data is missing rather than colours that may be out of date.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.42\textwidth}
+\renewcommand*\DTstyle{\small\rmfamily}
+\renewcommand*\DTstylecomment{\scriptsize\rmfamily\color{black!65}}
+\setlength{\DTbaselineskip}{12pt}
+\dirtree{%
+.1 lots/.
+.2 ntust-main \DTcomment{Lot 1: name, building, slot map}.
+.3 slots/.
+.4 A01 \DTcomment{status: occupied, confidence: 0.93}.
+.4 A02 \DTcomment{status: empty, confidence: 1.0}.
+.4 \dots\ C10 \DTcomment{30 slots, each with updatedAt}.
+.3 heartbeats/.
+.4 inference-1 \DTcomment{cameras: \{cam-01: time, \dots\}}.
+.4 inference-2.
+.2 ntust-lot-2 \DTcomment{Lot 2, 20 slots}.
+.2 ntust-lot-3 \DTcomment{Lot 3, 30 slots}.
+}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.26\textwidth}
+\centering
+\includegraphics[height=5.4cm]{figures/app_lots.jpg}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.26\textwidth}
+\centering
+\includegraphics[height=5.4cm]{figures/app_map.jpg}
+\end{minipage}
+\caption{Left: Firestore data structure. Middle and right: ParkSmart lot list and Lot~1 map, captured during the live end-to-end run.}
+\label{fig:app}
+\end{figure}
+
+%=====================================================================
+\section{Results}
+
+\subsection{Detection}
+
+On a validation set of 20 frames with 59 occupied slots, the model found all 59 (100\% recall). The set includes very crowded frames (5 of 5 cars found), moderate ones (4 of 4) and nearly empty ones (1 of 1). We have not measured precision on a separate test set yet.
+
+\subsection{SDN performance}
+
+We tested the network on its own, host to host inside Mininet, to measure the SDN design without the cloud connection. The measured flow goes from camera host h1 to its server srv1 over link s1--s4. We compared our policy (dynamic) with fixed shortest paths (static) in three scenarios, five runs each:
+\begin{itemize}
+\item \emph{Normal}: no extra traffic; 100 pings, then a 15~s TCP throughput test.
+\item \emph{Congestion}: the other two srv1 cameras of Lot~1 each send 6~Mbps, so 12~Mbps goes into the 10~Mbps link s1--s4; the same pings and TCP test follow.
+\item \emph{Link failure}: h1 pings srv1 every 10~ms, and link s1--s4 is cut after 3~s.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Static vs.\ dynamic routing, mean ± standard deviation over five runs. $\downarrow$~lower is better, $\uparrow$~higher is better. Bold: the better result where the two modes differ.}
+\label{tab:results}
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Scenario & Metric & Static & Dynamic \\
+\midrule
+Normal       & RTT (ms) $\downarrow$        & 4.06 ± 0.01          & 4.05 ± 0.00 \\
+             & TCP (Mbps) $\uparrow$        & 9.56 ± 0.00          & 9.56 ± 0.00 \\
+\midrule
+Congestion   & RTT (ms) $\downarrow$        & 1208 ± 0.6           & \textbf{5.26 ± 1.10} \\
+             & Ping loss (\%) $\downarrow$  & 50.8 ± 6.8           & \textbf{0} \\
+             & TCP (Mbps) $\uparrow$        & 0.05 ± 0.03          & \textbf{9.51 ± 0.07} \\
+             & Reaction (s) $\downarrow$    & --                   & 12.6 ± 0.03 \\
+\midrule
+Link failure & Ping loss (\%) $\downarrow$  & 72.5 ± 0.1           & \textbf{0.67 ± 0.23} \\
+             & Recovery (ms) $\downarrow$   & never                & \textbf{95 ± 31} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+Table~\ref{tab:results} uses ping RTT for latency and TCP for throughput. With no extra traffic the two modes are identical, and the policy adds no cost when the network is quiet. Under congestion, static routing keeps h1 on the overloaded link. The queue there fills up to 1000 packets, which take 1.2~s to drain at 10~Mbps. Ping RTT climbs to 1.2~s, half of the pings are lost and TCP gets only 0.05~Mbps. Our policy moves one of the 6~Mbps flows to s1--s5--s4, and the two paths then carry 65\% each. Latency and throughput stay close to their no-traffic values. When the TCP test starts, the policy moves that flow too, onto a third path, s1--s7--s4. This happened in two runs; in the other three, the LLDP problem in Section~\ref{sec:challenges} had already put h1 on an empty path.
+
+The first move takes 12.6~s, which is slower than we would like. The link shows 100\% within 2--4~s, but the per-flow byte counters only reach our application about 16~s after it installs its rules, and it waits for a second reading before acting. Later in the same runs it moved the TCP flow within about a second. The delay comes from the statistics starting up, not from the policy itself. After a link cut, static routing never recovers. Our policy reroutes all 134 affected host pairs at once, and traffic resumes after 95~ms on average, at the cost of about eight pings.
+
+
+
+\subsection{End-to-end run}
+
+We also ran the whole chain at once: Unity cameras, the SDN, the Kaggle servers, Firestore and the app. The screenshots in Fig.~\ref{fig:app} come from that run. The lot list showed 15 free spaces in Lot~1, and a few seconds later its map showed 18 of 30, as cars kept coming and going.
+
+%=====================================================================
+\section{Challenges and Solutions}\label{sec:challenges}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.21\textwidth}
+                               >{\raggedright\arraybackslash}X
+                               >{\raggedright\arraybackslash}X@{}}
+\toprule
+Problem & Cause & Solution \\
+\midrule
+ONOS could not react to congestion & Its default forwarding app only installs shortest paths. & We turned it off and wrote our own routing application on the ONOS REST API. \\
+Flows bounced between paths & Port statistics lag by one reading, so a moved flow still showed up on its old link. & One move per round, a 2~s wait after each move, at most one move per flow every 10~s, and a minimum cost gain. \\
+Links vanished under heavy load & ONOS finds links with LLDP probes, which wait in the same queue as data. On a link that stays full for 10--14~s the probes are lost and ONOS drops the link, and our application treated this as a real failure. & Found during testing. The tests now wait until ONOS shows all links before each run. Next step: confirm a failure with OpenFlow port-status messages before rerouting. \\
+Frames stopped reaching Kaggle & The free Cloudflare tunnel to each notebook can die, and the emulation machine has an old clock and old CA certificates. & A notebook cell restarts the tunnel and prints new forwarder commands; the forwarder skips the certificate check. \\
+A passing car flipped a slot & A single frame can catch a car driving through. & A status must read the same on two frames in a row. \\
+The app showed old colours when a camera stopped & Firestore keeps the last written status. & Each server writes camera heartbeats; slots turn grey after 30~s of silence. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%=====================================================================
+\section{Work Distribution}
+
+We designed the network topology and the SDN policy together and split the other parts as follows.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\newcommand{\task}{\textbullet\ }
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X
+                               >{\raggedright\arraybackslash}X
+                               >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{雲椲荃} (D11515004) & \textbf{Both} & \textbf{Hans Tjandra} (M11415814) \\
+\midrule
+\task Unity simulator\newline
+\task YOLO training and detection logic\newline
+\task Cloud inference\newline
+\task System integration (Unity \dir{} SDN \dir{} inference \dir{} app)
+&
+\task Network topology\newline
+\task SDN policy
+&
+\task Database design\newline
+\task App UI design\newline
+\task App--database integration and deployment\newline
+\task SDN performance evaluation \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}

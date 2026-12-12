@@ -27,3 +27,6 @@ unity/
 # Pipeline output (VM)
 sdn/unity_rx/
 sdn/cloud_results/
+servers.txt
+_to_delete/
+secret.txt

@@ -168,6 +168,23 @@ def main():
     except Exception as e:
         sys.exit('cannot reach %s/health (%s). Is the Colab cell running and the URL correct?' % (a.url, e))
 
+    # BACKEND health beacon: while the inference server answers /health, touch /tmp/backend_<srv>.ok
+    # for every server folder in --rx. image_receiver.py reports the server down when it gets stale.
+    import threading
+    def backend_beacon():
+        while True:
+            try:
+                r = urllib.request.Request(a.url + '/health', headers={'User-Agent': 'amn-parking-forwarder/1.0'})
+                urllib.request.urlopen(r, timeout=3, context=ctx).read()
+                for d in os.listdir(a.rx):
+                    if d.startswith('srv'):
+                        with open('/tmp/backend_%s.ok' % d, 'w') as f:
+                            f.write('%.3f' % time.time())
+            except Exception:
+                pass
+            time.sleep(2)
+    threading.Thread(target=backend_beacon, daemon=True).start()
+
     cams = {}
     say('watching %s for camera folders (<srv>/<h1..h16>) ...' % a.rx)
     try:

@@ -310,6 +310,7 @@ def main():
     for srv in SERVERS:
         spawn_in_host(srv, [sys.executable, '-u', os.path.join(HERE, 'image_receiver.py'), '--port', '8080',
                             '--name', srv, '--outdir', os.path.join(rx_root, srv),
+                            '--backend-stale', '6',   # BACKEND: no GPU behind srv -> report down -> failover
                             '--log', '/tmp/rx_%s.jsonl' % srv], '/tmp/rx_%s.out' % srv)
     time.sleep(2)
 

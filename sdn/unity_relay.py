@@ -57,6 +57,7 @@ LOG = None
 LOAD_LOCK = threading.Lock()
 LOAD = {ip: 0 for ip in SERVER_IP.values()}    # server ip -> cameras currently sending to it
 DOWN = {}                                       # server ip -> time it was last found unreachable
+UP = {}                                         # REBALANCE: server ip -> time of its last good upload
 OPT = None                                      # parsed command-line options
 
 
@@ -115,7 +116,7 @@ class Camera(object):
         self.latest = None            # newest frame not yet uploaded: (bytes, t_received)
         self.cv = threading.Condition()
         self.seq = int(time.time() * 100)   # keeps growing across relay restarts, so forwarders never skip new frames
-        self.stats = {'ok': 0, 'hash_mismatch': 0, 'error': 0, 'skipped': 0}
+        self.stats = {'ok': 0, 'hash_mismatch': 0, 'error': 0, 'skipped': 0, 'backend_down': 0}  # BACKEND
         self.lat_sum = 0.0
 
     # -------------------------------------------------- Unity side (main namespace)
@@ -166,6 +167,8 @@ class Camera(object):
             if self.send(jpg, t_rx, self.primary):
                 self.move(self.primary, 'own server reachable again')
                 return
+            if self.rebalance(jpg, t_rx):                     # REBALANCE
+                return
         if self.send(jpg, t_rx, self.server):
             self.fails = 0
             return
@@ -190,14 +193,41 @@ class Camera(object):
                 return None
             return min(ok, key=lambda ip: (LOAD[ip], ip != self.primary, ip))
 
-    def move(self, new, why):
+    def rebalance(self, jpg, t_rx):
+        """REBALANCE: while moved, go to a live server with >= 2 fewer cameras."""
+        now = time.time()
+        with LOAD_LOCK:
+            live = [ip for ip in sorted(LOAD) if ip != self.server
+                    and now - UP.get(ip, 0) < OPT.probe_every
+                    and now - DOWN.get(ip, 0) > OPT.probe_every]
+            if not live:
+                return False
+            best = min(live, key=lambda ip: (LOAD[ip], ip))
+            if LOAD[best] > LOAD[self.server] - 2:
+                return False
+            before = (LOAD[self.server], LOAD[best])
+            LOAD[self.server] -= 1               # reserve now, so two cameras never both
+            LOAD[best] += 1                      # move for the same imbalance
+        if self.send(jpg, t_rx, best):
+            self.move(best, 'rebalance: %s had %d cameras, %s had %d'
+                      % (SERVER_NAME[self.server], before[0], SERVER_NAME[best], before[1]),
+                      counted=True)
+            return True
+        with LOAD_LOCK:                          # could not reach it after all: undo
+            LOAD[self.server] += 1
+            LOAD[best] -= 1
+            DOWN[best] = time.time()
+        return False
+
+    def move(self, new, why, counted=False):
         old = self.server
         with LOAD_LOCK:
-            LOAD[old] -= 1
-            LOAD[new] += 1
+            if not counted:
+                LOAD[old] -= 1
+                LOAD[new] += 1
         self.server, self.fails = new, 0
         self.next_probe = time.time() + OPT.probe_every
-        event = 'BACK' if new == self.primary else 'FAILOVER'
+        event = 'BACK' if new == self.primary else 'REBALANCE' if why.startswith('rebalance') else 'FAILOVER'
         say('%s %s (%s): %s -> %s (%s)' % (event, self.host, self.unity_name or '?',
                                          SERVER_NAME[old], SERVER_NAME[new], why))
         write_log({'event': event.lower(), 'cam': self.host, 'unity_cam': self.unity_name,
@@ -224,7 +254,8 @@ class Camera(object):
             ans = json.loads(resp.read().decode())
             conn.close()
             rec['http_status'] = resp.status
-            rec['status'] = 'ok' if ans.get('sha256') == sha and ans.get('ok') else 'hash_mismatch'
+            rec['status'] = ('backend_down' if ans.get('backend') == 'down' else  # BACKEND: GPU offline
+                             'ok' if ans.get('sha256') == sha and ans.get('ok') else 'hash_mismatch')
         except Exception as e:
             rec['status'], rec['err'] = 'error', '%s: %s' % (type(e).__name__, e)
         t2 = time.time()
@@ -232,6 +263,7 @@ class Camera(object):
                     'mbps': len(jpg) * 8 / max(t2 - t1, 1e-6) / 1e6})
         self.stats[rec['status']] += 1
         if rec['status'] == 'ok':
+            UP[server] = t2                      # REBALANCE: this server is alive
             self.lat_sum += rec['latency']
         elif self.fails == 0 or self.stats['error'] % 20 == 0:
             say('%s: upload seq %d to %s %s %s' % (self.host, self.seq, SERVER_NAME[server],

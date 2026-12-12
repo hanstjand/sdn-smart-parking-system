@@ -78,8 +78,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
         with open(os.path.join(d, '%04d_%s' % (seq, name)), 'wb') as f:
             f.write(body)
         prune(d, A.keep)
-        reply = json.dumps({'ok': ok, 'sha256': h, 'bytes': got}).encode()
-        self.send_response(200 if ok else 422)
+        # BACKEND: the GPU behind this server stopped answering -> tell the relay this server is down
+        beacon = '/tmp/backend_%s.ok' % A.name
+        backend_down = A.backend_stale > 0 and (not os.path.exists(beacon) or
+                                                time.time() - os.path.getmtime(beacon) > A.backend_stale)
+        if backend_down:
+            reply = json.dumps({'ok': False, 'backend': 'down', 'sha256': h, 'bytes': got}).encode()
+            self.send_response(503)
+        else:
+            reply = json.dumps({'ok': ok, 'sha256': h, 'bytes': got}).encode()
+            self.send_response(200 if ok else 422)
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(reply)))
         self.end_headers()
@@ -110,6 +118,9 @@ def main():
     ap.add_argument('--name', default='srv1')
     ap.add_argument('--keep', type=int, default=KEEP, help='frames kept per camera (0 = keep all)')
     ap.add_argument('--t0', type=float, default=0.0, help='epoch printed as t=0 (optional)')
+    ap.add_argument('--backend-stale', type=float, default=0.0,
+                    help='seconds without a GPU health beacon (from cloud_forwarder.py) before this server '
+                         'reports itself down; no forwarder running = down. 0 = never check')
     A = ap.parse_args()
     os.makedirs(A.outdir, exist_ok=True)
     A.logf = open(A.log, 'a')

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Advance Modern Network: Project Proposal</title>
+<style>
+:root{--ink:#1D3433;--text:#262626;--brown:#7C5C3E;--brown-d:#5e4530;--paper:#F3F2ED;--rule:#d6d6d3;--teal:#e3eeee;--blue:#00B0F0}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#2b2b2b;overflow:hidden}
+body{font-family:Aptos,"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;color:var(--text)}
+#viewport{position:fixed;inset:0;display:grid;place-items:center}
+#stage{width:1600px;height:900px;position:relative;transform-origin:center center}
+.slide{position:absolute;inset:0;background:#fff;display:none;overflow:hidden}
+.slide.on{display:block}
+.slide h2{position:absolute;left:104px;top:150px;margin:0;font-weight:300;font-size:58px;letter-spacing:.3px;color:var(--ink);line-height:1.05}
+.slide .rule{position:absolute;left:0;right:0;top:240px;border-top:1.5px solid var(--rule)}
+.pg{position:absolute;right:28px;bottom:16px;font-size:14px;color:#666}
+.body{position:absolute;left:104px;right:104px;top:278px;font-size:25px;line-height:1.5}
+ul.b{margin:0;padding-left:30px}ul.b>li{margin:0 0 16px}
+ul.b li::marker{color:var(--text)}
+ol.a{list-style:lower-alpha;margin:8px 0 0;padding-left:44px;font-size:22px}ol.a li{margin:6px 0}
+.box{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.brown{background:var(--brown);color:#fff;border:3px solid var(--brown-d);border-radius:12px}
+.cap{font-size:18px;color:#222}
+svg text{font-family:Aptos,"Segoe UI",system-ui,sans-serif}
+/* cover */
+.cover{background:var(--paper)}
+.cover h1{position:absolute;left:0;right:0;top:250px;margin:0;text-align:center;font-weight:300;font-size:84px;line-height:1.12;color:#344a4a}
+.cover .l1{position:absolute;left:0;right:0;top:56px;border-top:1.5px solid #cfcdc4}
+.cover .l2{position:absolute;left:0;right:0;top:640px;border-top:1.5px solid #cfcdc4}
+.cover .who{position:absolute;left:104px;top:715px;font-size:25px;line-height:2;color:#333}
+/* tables */
+table.t{border-collapse:collapse;font-size:22px}
+table.t th{background:var(--brown);color:#fff;text-align:left;font-weight:600;padding:6px 14px;border-right:3px solid #fff}
+table.t td{background:#efefef;padding:6px 14px;border-top:3px solid #fff;border-right:3px solid #fff}
+table.t td:first-child{font-weight:600}
+.sec{font-size:30px;text-decoration:underline;text-underline-offset:5px;color:var(--brown-d);margin:0 0 8px}
+.maptag{position:absolute;background:rgba(124,92,62,.92);color:#fff;font-size:17px;font-weight:600;padding:3px 10px;border-radius:4px}
+.maptag.road{background:rgba(29,52,51,.88)}
+table.lots td span{display:block;font-weight:400;font-size:15px;color:#555}
+table.lots td:nth-child(n+2),table.lots th:nth-child(n+2){text-align:right}
+table.lots tr.tot td{background:#e2dccf;font-weight:700}
+.lotfig{position:absolute;top:262px;width:464px;margin:0}
+.lotfig img{display:block;width:464px;border:1px solid #999}
+.lotfig figcaption{font-size:18px;line-height:1.35;margin-top:6px;color:#333}
+.lotfig figcaption b{display:block;font-size:22px;color:var(--ink);margin-bottom:2px}
+.slider .track{position:relative;height:10px;border-radius:5px;background:#ddd}
+.slider .fill{position:absolute;left:0;top:0;bottom:0;width:65%;border-radius:5px;background:var(--brown)}
+.slider .knob{position:absolute;left:65%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:#fff;border:3px solid var(--brown)}
+.chap{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;border-left:4px solid var(--brown);background:var(--paper);padding:8px 12px;margin-bottom:10px}
+.chap:hover,.chap:focus-visible{background:#e8e2d4;outline:none}
+.chap b{display:block;color:var(--brown-d);font-size:16px}
+.chap span{display:block;font-size:16px;color:#555}
+.det{margin:0 0 12px}.det img{display:block;width:610px;border:1px solid #999}
+.det figcaption{font-size:16px;color:#444;margin-top:3px}
+.kpi-row{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:10px;margin-top:6px}
+.kpi{background:var(--paper);border-top:4px solid var(--brown);padding:10px 12px}
+.kpi b{display:block;font-size:34px;font-weight:700;color:var(--ink);line-height:1.1}
+.kpi span{display:block;font-size:16px;color:#444}
+.kpi i{display:block;font-style:normal;font-size:15px;color:#666}
+.kpi.big{background:var(--brown);border-top-color:var(--brown-d)}.kpi.big b{color:#fff;font-size:46px}.kpi.big span,.kpi.big i{color:#f3ead9}
+.formula{margin-top:14px;font:600 21px/1.3 Consolas,"Cascadia Mono",monospace;background:#f6f6f4;border:1px solid #ddd;padding:8px 12px;color:#222}
+.sl{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-size:16px;line-height:1.25;color:#333}
+.sl b{font-size:17px}.sl.occ b{color:#c4001f}.sl.emp b{color:#15803d}
+.key{display:inline-block;width:22px;height:12px;border:3px solid;vertical-align:-2px;margin-right:4px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#fff;border:3px solid #111;vertical-align:-2px;margin-right:4px}
+ol.steps{margin:0;padding-left:30px;font-size:21px;line-height:1.4}ol.steps li{margin-bottom:16px}
+.tree{position:absolute;left:770px;top:272px;width:790px;margin:0;background:#1f2a2a;color:#e8eeee;border-radius:10px;padding:22px 26px;font:17px/1.7 Consolas,"Cascadia Mono",monospace;white-space:pre;overflow:hidden}
+.tree b{color:#f3d9a8;font-weight:600}.tree i{color:#9fe0b0;font-style:normal}.tree span{color:#8fa3a3}
+/* nav */
+#nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:rgba(20,20,20,.78);color:#fff;padding:6px 8px;border-radius:999px;font:600 14px system-ui,sans-serif;z-index:5;transition:opacity .3s}
+#nav button{all:unset;cursor:pointer;min-width:36px;height:36px;display:grid;place-items:center;border-radius:999px}
+#nav button:hover{background:rgba(255,255,255,.15)}
+#nav button:focus-visible{outline:2px solid #fff}
+#nav span{min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+body.idle #nav{opacity:0}
+@media print{
+ html,body{overflow:visible;background:#fff}#nav{display:none}
+ #viewport{position:static;display:block}#stage{transform:none!important;width:auto;height:auto}
+ .slide{position:relative;display:block!important;width:1600px;height:900px;page-break-after:always;break-after:page}
+ @page{size:1600px 900px;margin:0}
+}
+</style></head><body>
+<div id="viewport"><div id="stage">
+
+<!-- 1 -->
+<section class="slide cover" aria-label="Slide 1: title">
+<div class="l1"></div>
+<h1>Advance Modern Network<br>Project Proposal</h1>
+<div class="l2"></div>
+<div class="who">D11515004&nbsp; 雲椲荃<br>M11415814 Hans Tjandra</div>
+<div class="pg">1</div>
+</section>
+
+<!-- 2 -->
+<section class="slide" aria-label="Slide 2: objective">
+<h2>SDN-Enabled Cloud-Based Smart Parking System</h2><div class="rule"></div>
+<div class="body" style="top:270px">
+<ul class="b">
+<li><b>Objective</b>&nbsp;：&nbsp;To develop a smart parking system for <b><u>real-time parking availability detection</u></b> and adaptive network traffic management.</li>
+<li style="margin-top:30px">This system aims to :
+<ol class="a"><li>Detect occupied and empty parking spaces</li><li>Dynamically reroute traffic under congestion</li><li>Provide parking availability to users in real time</li></ol></li>
+</ul></div>
+<div class="box brown" style="left:200px;top:690px;width:330px;height:120px;font-size:26px"><b>Cloud Server</b><span>AI Inference / Database</span></div>
+<div class="box brown" style="left:635px;top:690px;width:330px;height:120px;font-size:26px"><b>SDN</b><span>Traffic Routing</span></div>
+<div class="box brown" style="left:1070px;top:690px;width:330px;height:120px;font-size:26px"><b>IoT</b><span>Parking Camera &amp; APP</span></div>
+<div class="pg">2</div>
+</section>
+
+<!-- 3 -->
+<section class="slide" aria-label="Slide 3: overall diagram">
+<h2>Overall Diagram</h2><div class="rule"></div>
+<svg style="position:absolute;left:0;top:250px" width="1600" height="650" viewBox="0 0 1600 650" role="img" aria-label="Three parking lots simulated in Unity with 16 cameras, camera capture, SDN with Mininet and ONOS, four cloud inference servers on Kaggle GPUs, Firestore database update, end-user application">
+<defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7C5C3E"/></marker></defs>
+<rect x="49" y="88" width="467" height="230" rx="22" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<image href="assets/parking.png" x="92" y="120" width="112" height="112"/>
+<text x="146" y="262" font-size="27" text-anchor="middle" fill="#222">3 Parking Lots</text>
+<text x="146" y="292" font-size="20" text-anchor="middle" fill="#555">80 slots</text>
+<line x1="204" y1="193" x2="292" y2="193" stroke="#7C5C3E" stroke-width="2" marker-end="url(#ar3)"/>
+<rect x="294" y="146" width="194" height="94" fill="var(--teal)" stroke="#222" stroke-width="2"/>
+<text x="391" y="186" font-size="23" text-anchor="middle" fill="#222">Camera Capture</text><text x="391" y="214" font-size="18" text-anchor="middle" fill="#555">16 cameras</text>
+<text x="262" y="365" font-size="29" text-anchor="middle" fill="#222">Simulated in Unity</text>
+<image href="assets/unity.png" x="388" y="324" width="62" height="70"/>
+<line x1="488" y1="193" x2="576" y2="193" stroke="#7C5C3E" stroke-width="2" marker-end="url(#ar3)"/>
+<ellipse cx="651" cy="193" rx="72" ry="44" fill="#7C5C3E" stroke="#5e4530" stroke-width="2.5"/>
+<text x="651" y="190" font-size="23" text-anchor="middle" fill="#fff">SDN</text><text x="651" y="213" font-size="14" text-anchor="middle" fill="#f3ead9">Mininet + ONOS</text>
+<rect x="812" y="40" width="200" height="62" rx="10" fill="var(--paper)" stroke="#222" stroke-width="2.5"/><text x="912" y="67" font-size="21" text-anchor="middle" fill="#222">Cloud Server 1</text><text x="912" y="90" font-size="16" text-anchor="middle" fill="#555">Inference · Kaggle GPU</text><line x1="705" y1="193" x2="808" y2="71" stroke="#7C5C3E" stroke-width="2" marker-end="url(#ar3)"/><line x1="1012" y1="71" x2="1048" y2="71" stroke="#7C5C3E" stroke-width="2"/><rect x="812" y="120" width="200" height="62" rx="10" fill="var(--paper)" stroke="#222" stroke-width="2.5"/><text x="912" y="147" font-size="21" text-anchor="middle" fill="#222">Cloud Server 2</text><text x="912" y="170" font-size="16" text-anchor="middle" fill="#555">Inference · Kaggle GPU</text><line x1="705" y1="193" x2="808" y2="151" stroke="#7C5C3E" stroke-width="2" marker-end="url(#ar3)"/><line x1="1012" y1="151" x2="1048" y2="151" stroke="#7C5C3E" stroke-width="2"/><rect x="812" y="200" width="200" height="62" rx="10" fill="var(--paper)" stroke="#222" stroke-width="2.5"/><text x="912" y="227" font-size="21" text-anchor="middle" fill="#222">Cloud Server 3</text><text x="912" y="250" font-size="16" text-anchor="middle" fill="#555">Inference · Kaggle GPU</text><line x1="705" y1="193" x2="808" y2="231" stroke="#7C5C3E" stroke-width="2" marker-end="url(#ar3)"/><line x1="1012" y1="231" x2="1048" y2="231" stroke="#7C5C3E" stroke-width="2"/><rect x="812" y="280" width="200" height="62" rx="10" fill="var(--paper)" stroke="#222" stroke-width="2.5"/><text x="912" y="307" font-size="21" text-anchor="middle" fill="#222">Cloud Server 4</text><text x="912" y="330" font-size="16" text-anchor="middle" fill="#555">Inference · Kaggle GPU</text><line x1="705" y1="193" x2="808" y2="311" stroke="#7C5C3E" stroke-width="2" marker-end="url(#ar3)"/><line x1="1012" y1="311" x2="1048" y2="311" stroke="#7C5C3E" stroke-width="2"/><line x1="1048" y1="71" x2="1048" y2="311" stroke="#7C5C3E" stroke-width="2"/>
+<line x1="1048" y1="188" x2="1166" y2="188" stroke="#7C5C3E" stroke-width="2" marker-end="url(#ar3)"/>
+<text x="1104" y="174" font-size="22" text-anchor="middle" fill="#222">Update</text>
+<rect x="1170" y="155" width="188" height="64" rx="8" fill="#7C5C3E" stroke="#5e4530" stroke-width="2.5"/>
+<text x="1255" y="185" font-size="22" text-anchor="middle" fill="#fff">Database</text><text x="1255" y="207" font-size="14" text-anchor="middle" fill="#f3ead9">Firebase Firestore</text>
+<image href="assets/database.png" x="1314" y="160" width="58" height="66"/>
+<polyline points="1368,187 1428,187 1428,348" fill="none" stroke="#7C5C3E" stroke-width="2" marker-end="url(#ar3)"/>
+<image href="assets/phone.png" x="1345" y="350" width="170" height="210"/>
+<text x="1430" y="597" font-size="29" font-weight="700" text-anchor="middle" fill="#222">End-User Application</text>
+<text x="1430" y="626" font-size="19" text-anchor="middle" fill="#555">ParkSmart web app</text>
+</svg>
+<div class="pg"></div>
+</section>
+
+<!-- 4 -->
+<section class="slide" aria-label="Slide: simulating the parking area, the new map">
+<h2>Simulating Parking Area</h2><div class="rule"></div>
+<div class="body" style="top:268px;font-size:24px"><ul class="b"><li style="margin:0">Three parking lots along one main road, each next to its own building, simulated in Unity.</li></ul></div>
+<svg class="map" data-view="0 0 1060 450" style="position:absolute;left:60px;top:325px;width:1060px;height:450px" role="img" aria-label="Map: Lot 3 (U-shape) on the left, Lot 1 (three rows) in the middle, Lot 2 (L-shape) on the right, each next to its building, all along a main road at the bottom"></svg>
+<table class="t lots" style="position:absolute;left:1140px;top:330px;width:400px;font-size:20px">
+<thead><tr><th>Lot</th><th>Slots</th><th>Cameras</th></tr></thead><tbody>
+<tr><td>Lot 1<span>rows, zones A–C</span></td><td>30</td><td>6</td></tr>
+<tr><td>Lot 2<span>L, zones A–B</span></td><td>20</td><td>4</td></tr>
+<tr><td>Lot 3<span>U, zones A–C</span></td><td>30</td><td>6</td></tr>
+<tr class="tot"><td>Total</td><td>80</td><td>16</td></tr></tbody></table>
+<ul class="b" style="position:absolute;left:1140px;top:640px;width:420px;font-size:19px;line-height:1.4;padding-left:24px">
+<li style="margin-bottom:8px">Each camera covers 5 slots, numbered A01–A05, A06–A10, …</li>
+<li style="margin-bottom:8px">Each lot is a separate map in the app (Building 1–3).</li>
+<li>Free view and one view per lot from the in-game control panel.</li></ul>
+<div class="pg"></div>
+</section>
+
+<!-- 4c -->
+<section class="slide" aria-label="Slide: car behaviour and road traffic">
+<h2>Car Behavior</h2><div class="rule"></div>
+<svg style="position:absolute;left:40px;top:270px" width="1080" height="560" viewBox="0 0 1080 560" role="img" aria-label="Flowchart: a car on the main road picks a lot, enters, checks for a free space; if yes it parks then leaves and drives off the map; if no it circles the lot and, after 1 to 5 loops, gives up and drives off the map">
+<defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7C5C3E"/></marker></defs>
+<g font-size="21" fill="#222">
+<rect x="10" y="225" width="170" height="80" rx="10" fill="var(--paper)" stroke="#222" stroke-width="2"/><text x="95" y="259" text-anchor="middle">Car on the</text><text x="95" y="285" text-anchor="middle">main road</text>
+<line x1="180" y1="265" x2="236" y2="265" stroke="#7C5C3E" stroke-width="2.2" marker-end="url(#ar4)"/>
+<rect x="240" y="225" width="170" height="80" rx="10" fill="var(--paper)" stroke="#222" stroke-width="2"/><text x="325" y="259" text-anchor="middle">Pick a lot</text><text x="325" y="285" text-anchor="middle" font-size="17" fill="#555">chosen at random</text>
+<line x1="410" y1="265" x2="466" y2="265" stroke="#7C5C3E" stroke-width="2.2" marker-end="url(#ar4)"/>
+<polygon points="555,190 640,265 555,340 470,265" fill="#7C5C3E" stroke="#5e4530" stroke-width="2"/><text x="555" y="272" text-anchor="middle" fill="#fff" font-size="20">Any space?</text>
+<polyline points="555,190 555,90 676,90" fill="none" stroke="#7C5C3E" stroke-width="2.2" marker-end="url(#ar4)"/><text x="575" y="150">yes</text>
+<rect x="680" y="50" width="170" height="80" rx="10" fill="var(--paper)" stroke="#222" stroke-width="2"/><text x="765" y="84" text-anchor="middle">Park</text><text x="765" y="110" text-anchor="middle" font-size="17" fill="#555">15 s – 4 min</text>
+<line x1="850" y1="90" x2="896" y2="90" stroke="#7C5C3E" stroke-width="2.2" marker-end="url(#ar4)"/>
+<rect x="900" y="50" width="170" height="80" rx="10" fill="#7C5C3E" stroke="#5e4530" stroke-width="2"/><text x="985" y="84" text-anchor="middle" fill="#fff">Leave and</text><text x="985" y="110" text-anchor="middle" fill="#fff">drive off the map</text>
+<polyline points="555,340 555,440 676,440" fill="none" stroke="#7C5C3E" stroke-width="2.2" marker-end="url(#ar4)"/><text x="575" y="395">no</text>
+<rect x="680" y="400" width="170" height="80" rx="10" fill="var(--paper)" stroke="#222" stroke-width="2"/><text x="765" y="434" text-anchor="middle">Circle the lot</text><text x="765" y="460" text-anchor="middle" font-size="17" fill="#555">1–5 loops</text>
+<polyline points="765,400 765,330 646,286" fill="none" stroke="#7C5C3E" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#ar4)"/><text x="790" y="360" font-size="17" fill="#555">look again</text>
+<line x1="850" y1="440" x2="896" y2="440" stroke="#7C5C3E" stroke-width="2.2" marker-end="url(#ar4)"/>
+<rect x="900" y="400" width="170" height="80" rx="10" fill="#7C5C3E" stroke="#5e4530" stroke-width="2"/><text x="985" y="434" text-anchor="middle" fill="#fff">Give up and</text><text x="985" y="460" text-anchor="middle" fill="#fff">drive off the map</text>
+</g></svg>
+<div class="slider" style="position:absolute;left:1160px;top:285px;width:390px">
+<div style="font-weight:700;font-size:23px;margin-bottom:10px">One control: road traffic</div>
+<div class="track"><div class="fill"></div><div class="knob"></div></div>
+<div style="display:flex;justify-content:space-between;font-size:16px;color:#555;margin-top:4px"><span>quiet</span><span>busy</span></div>
+<ul class="b" style="font-size:19px;line-height:1.4;padding-left:24px;margin-top:16px">
+<li style="margin-bottom:10px"><b>More traffic:</b> 4 → 30 cars on the road, more of them turn in and stay longer, so the lots fill up.</li>
+<li style="margin-bottom:10px"><b>Less traffic:</b> most parked cars leave and the lots empty.</li>
+<li>Each lot reaches the new level within about <b>5 s</b>, which makes the change easy to see in the app.</li></ul></div>
+<div class="pg"></div>
+</section>
+
+<!-- 4d -->
+<section class="slide" aria-label="Slide: simulator demo, adjusting road traffic">
+<h2>Simulator Demo: Road Traffic</h2><div class="rule"></div>
+<video id="demo" style="position:absolute;left:60px;top:262px;width:1080px;height:604px;background:#000;border:1px solid #222" src="assets/simulator_demo.mp4" poster="assets/simulator_demo_poster.jpg" controls muted playsinline preload="metadata" aria-label="Recording of the built simulator: road traffic raised to 100 percent fills all lots, lowered to 0 percent empties them"></video>
+<div style="position:absolute;left:1180px;top:262px;width:370px;font-size:19px;line-height:1.4">
+<div style="color:#555;margin-bottom:14px">Recorded from the built game (<code>ParkingSimulation.exe</code>), all-lots view. The control panel is on the left.</div>
+<button class="chap" data-t="0"><b>0:00</b>Road traffic 50%<span>about half of the slots taken</span></button>
+<button class="chap" data-t="6"><b>0:06</b>Road traffic → 100%<span>cars pour in: Lot 1 30/30, Lot 2 20/20, Lot 3 30/30</span></button>
+<button class="chap" data-t="24"><b>0:24</b>Road traffic → 0%<span>parked cars leave and drive off the map: 7, 2 and 5 cars left</span></button>
+<div style="color:#555;font-size:17px;margin-top:12px">Click a step to jump to it. Every change shows up in the camera frames, so the app's free-slot count follows the slider.</div>
+</div>
+<div class="pg"></div>
+</section>
+
+<section class="slide" aria-label="Slide 6: training YOLO">
+<h2>Train YOLO as Detection Model</h2><div class="rule"></div>
+<div class="body" style="font-size:23px"><ul class="b"><li>Retrieved 100 images, then manually annotate each car using bounding boxes</li><li>The images were used to fine-tune YOLO11n for vehicle detection
+<div style="font-size:20px;margin:6px 0 0 20px">➢&nbsp; This model will be deployed onto the inference server</div></li></ul></div>
+<img src="assets/train1.jpg" alt="" style="position:absolute;left:150px;top:478px;width:370px;border:1px solid #999">
+<img src="assets/train2.jpg" alt="" style="position:absolute;left:200px;top:560px;width:370px;border:1px solid #999">
+<img src="assets/train3.jpg" alt="Annotated training images with a box around each car" style="position:absolute;left:250px;top:642px;width:370px;border:1px solid #999">
+<div style="position:absolute;left:150px;width:470px;top:750px;text-align:center;font-weight:700;font-size:23px;line-height:1.25">Annotated training set<br>(100 images)</div>
+<svg style="position:absolute;left:620px;top:520px" width="330" height="200" viewBox="0 0 330 200" role="img" aria-label="Train YOLO">
+<defs><marker id="ar6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7C5C3E"/></marker></defs>
+<path d="M10 75 C 60 70, 60 110, 125 100" fill="none" stroke="#7C5C3E" stroke-width="2" marker-end="url(#ar6)"/>
+<text x="40" y="58" font-size="22" fill="#222">Train</text>
+<polygon points="130,32 255,62 255,138 130,168" fill="#6aa9a6" stroke="#222" stroke-width="2"/>
+<text x="190" y="108" font-size="23" font-weight="700" text-anchor="middle" fill="#fff">YOLO</text>
+<image href="assets/fire.png" x="232" y="120" width="48" height="48"/>
+</svg>
+<div class="pg">6</div>
+</section>
+
+<!-- 6b -->
+<section class="slide" aria-label="Slide: detection results and metrics">
+<h2>Detection Results</h2><div class="rule"></div>
+<div style="position:absolute;left:70px;top:262px;width:700px">
+<figure class="det"><img src="assets/det_very_crowded.jpg" alt="Very crowded: 5 of 5 cars detected, confidence 0.90 to 0.92"><figcaption>Very crowded · 5/5 cars</figcaption></figure>
+<figure class="det"><img src="assets/det_moderate.jpg" alt="Moderate: 4 of 4 cars detected, confidence 0.90 to 0.93"><figcaption>Moderate · 4/4 cars</figcaption></figure>
+<figure class="det"><img src="assets/det_not_crowded.jpg" alt="Not crowded: 1 of 1 car detected, confidence 0.92"><figcaption>Not crowded · 1/1 car</figcaption></figure>
+</div>
+<div style="position:absolute;left:830px;top:262px;width:720px">
+<div class="sec" style="font-size:24px">Validation set: 20 frames, 59 occupied slots</div>
+<div style="display:flex;gap:20px;margin-top:10px">
+<div class="kpi big" style="width:340px;padding:18px 22px"><b style="font-size:88px">100%</b><span style="font-size:24px">Recall (TPR)</span><i style="font-size:19px">59 of 59 occupied slots detected</i></div>
+</div>
+</div>
+<div class="pg"></div>
+</section>
+
+<!-- 6c -->
+<section class="slide" aria-label="Slide: how a slot is marked occupied">
+<h2>How a Slot Is Marked Occupied</h2><div class="rule"></div>
+<div style="position:absolute;left:70px;top:270px;width:1000px">
+<div style="position:relative;width:1000px;height:281px;overflow:hidden;border:1px solid #333">
+<img src="assets/slot_frame.jpg" alt="Camera CAM-B2 frame with four parked cars and one empty slot" style="position:absolute;inset:0;width:100%;height:100%">
+<svg viewBox="0 0 1280 360" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true"><polygon points="-68,390 215,390 353,38 163,38" fill="#e4002b" fill-opacity="0.07" stroke="#e4002b" stroke-width="4"/><polygon points="215,390 498,390 544,38 353,38" fill="#22c55e" fill-opacity="0.07" stroke="#22c55e" stroke-width="4"/><polygon points="498,390 782,390 736,38 544,38" fill="#e4002b" fill-opacity="0.07" stroke="#e4002b" stroke-width="4"/><polygon points="782,390 1065,390 927,38 736,38" fill="#e4002b" fill-opacity="0.07" stroke="#e4002b" stroke-width="4"/><polygon points="1065,390 1348,390 1117,38 927,38" fill="#e4002b" fill-opacity="0.07" stroke="#e4002b" stroke-width="4"/><rect x="17" y="32" width="266" height="278" fill="none" stroke="#3b82f6" stroke-width="4" stroke-dasharray="14 8"/><circle cx="150" cy="171" r="14" fill="#fff" stroke="#111" stroke-width="5"/><rect x="556" y="34" width="174" height="269" fill="none" stroke="#3b82f6" stroke-width="4" stroke-dasharray="14 8"/><circle cx="643" cy="168" r="14" fill="#fff" stroke="#111" stroke-width="5"/><rect x="779" y="34" width="223" height="270" fill="none" stroke="#3b82f6" stroke-width="4" stroke-dasharray="14 8"/><circle cx="891" cy="169" r="14" fill="#fff" stroke="#111" stroke-width="5"/><rect x="1006" y="38" width="251" height="260" fill="none" stroke="#3b82f6" stroke-width="4" stroke-dasharray="14 8"/><circle cx="1131" cy="168" r="14" fill="#fff" stroke="#111" stroke-width="5"/></svg></div>
+<div style="position:relative;height:64px;margin-top:4px"><div class="sl occ" style="left:5.8%">B06<br><b>occupied</b></div><div class="sl emp" style="left:27.9%">B07<br><b>empty</b></div><div class="sl occ" style="left:50.0%">B08<br><b>occupied</b></div><div class="sl occ" style="left:72.2%">B09<br><b>occupied</b></div><div class="sl occ" style="left:94.2%">B10<br><b>occupied</b></div></div>
+<div style="font-size:16px;color:#555;margin-top:2px"><span class="key" style="border-color:#3b82f6;border-style:dashed"></span>YOLO box &nbsp; <span class="dot"></span>box centre &nbsp; <span class="key" style="border-color:#e4002b"></span>slot outline, occupied &nbsp; <span class="key" style="border-color:#22c55e"></span>slot outline, empty</div>
+</div>
+<ol class="steps" style="position:absolute;left:1110px;top:262px;width:440px">
+<li><b>Detect.</b> YOLO finds every car in the camera frame (confidence ≥ 0.25).</li>
+<li><b>Take the centre.</b> Each car box is reduced to its centre point.</li>
+<li><b>Match to a slot.</b> Each camera covers 5 slots with fixed outlines. A slot holding a car centre is <b>occupied</b>; a slot with none is <b>empty</b>.</li>
+<li><b>Confirm.</b> The status must read the same on 2 frames in a row before the app updates, so a passing car doesn't flip a slot.</li></ol>
+<div class="pg"></div>
+</section>
+
+<!-- 7 -->
+<section class="slide" aria-label="Slide 7: network topology">
+<h2>Network Topology</h2>
+<ul class="b" style="position:absolute;left:840px;top:150px;margin:0;font-size:27px;line-height:1.3"><li style="margin:0">SDN Open-source tools: Mininet &amp; ONOS</li><li style="margin:0">AI Inference: YOLO11n on 4 cloud GPUs</li></ul>
+<div class="rule"></div>
+<div class="body" style="font-size:24px;top:258px"><ul class="b"><li style="margin-bottom:6px">16 Unity cameras in 3 lots are mapped to Mininet hosts h1–h16.</li><li style="margin-bottom:6px">Seven OpenFlow switches managed by ONOS: one per lot (s1–s3) and one per server (s4–s7), joined in a ring.</li><li>Every lot switch links to every server switch, so each camera reaches any server in 2 hops.</li></ul></div>
+<svg style="position:absolute;left:30px;top:395px" width="1400" height="505" viewBox="0 0 1400 520" role="img" aria-label="16 Unity cameras map to Mininet hosts h1 to h16 in three lots; each lot has one switch s1 to s3; every lot switch links to every server switch s4 to s7; the server switches form a ring; each server switch has one inference server srv1 to srv4 on a Kaggle GPU; ONOS controls all switches"><defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7C5C3E"/></marker><marker id="b7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#00B0F0"/></marker></defs><rect x="205" y="50" width="800" height="450" fill="none" stroke="#2e6a6a" stroke-width="2" stroke-dasharray="9 7"/><text x="225" y="492" font-size="18" font-weight="700" fill="#111">Mininet (SDN Data Plane)</text><rect x="20" y="215" width="150" height="110" fill="#7C5C3E" stroke="#5e4530" stroke-width="3"/><text x="95" y="262" font-size="26" text-anchor="middle" fill="#fff">Unity</text><text x="95" y="292" font-size="17" text-anchor="middle" fill="#fff">16 cameras</text><line x1="640" y1="123" x2="880" y2="90" stroke="#7C5C3E" stroke-width="2" opacity=".8"/><line x1="640" y1="123" x2="880" y2="213" stroke="#7C5C3E" stroke-width="2" opacity=".8"/><line x1="640" y1="123" x2="880" y2="336" stroke="#7C5C3E" stroke-width="2" opacity=".8"/><line x1="640" y1="123" x2="880" y2="459" stroke="#7C5C3E" stroke-width="2" opacity=".8"/><line x1="640" y1="269" x2="880" y2="90" stroke="#7C5C3E" stroke-width="2" opacity=".8"/><line x1="640" y1="269" x2="880" y2="213" stroke="#7C5C3E" stroke-width="2" opacity=".8"/><line x1="640" y1="269" x2="880" y2="336" stroke="#7C5C3E" stroke-width="2" opacity=".8"/><line x1="640" y1="269" x2="880" y2="459" stroke="#7C5C3E" stroke-width="2" opacity=".8"/><line x1="640" y1="415" x2="880" y2="90" stroke="#7C5C3E" stroke-width="2" opacity=".8"/><line x1="640" y1="415" x2="880" y2="213" stroke="#7C5C3E" stroke-width="2" opacity=".8"/><line x1="640" y1="415" x2="880" y2="336" stroke="#7C5C3E" stroke-width="2" opacity=".8"/><line x1="640" y1="415" x2="880" y2="459" stroke="#7C5C3E" stroke-width="2" opacity=".8"/><line x1="880" y1="90" x2="880" y2="213" stroke="#1D3433" stroke-width="5"/><line x1="880" y1="213" x2="880" y2="336" stroke="#1D3433" stroke-width="5"/><line x1="880" y1="336" x2="880" y2="459" stroke="#1D3433" stroke-width="5"/><path d="M904 96 C 985 110, 985 440, 904 453" fill="none" stroke="#1D3433" stroke-width="5"/><text x="918" y="281" font-size="15" fill="#1D3433" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="5">s7–s4</text><rect x="225" y="64" width="290" height="118" fill="#f3f2ed" stroke="#7C5C3E" stroke-width="1.5"/><text x="237" y="86" font-size="16" font-weight="700" fill="#5e4530">Lot 1 · 6 cameras</text><line x1="255" y1="126" x2="255" y2="164" stroke="#7C5C3E" stroke-width="2"/><line x1="299" y1="126" x2="299" y2="164" stroke="#7C5C3E" stroke-width="2"/><line x1="343" y1="126" x2="343" y2="164" stroke="#7C5C3E" stroke-width="2"/><line x1="387" y1="126" x2="387" y2="164" stroke="#7C5C3E" stroke-width="2"/><line x1="431" y1="126" x2="431" y2="164" stroke="#7C5C3E" stroke-width="2"/><line x1="475" y1="126" x2="475" y2="164" stroke="#7C5C3E" stroke-width="2"/><polyline points="255,164 560,164 616,123" fill="none" stroke="#7C5C3E" stroke-width="2"/><circle cx="255" cy="126" r="14" fill="#7C5C3E" stroke="#3d2c1d" stroke-width="2"/><text x="255" y="106" font-size="15" text-anchor="middle" fill="#222">h1</text><circle cx="299" cy="126" r="14" fill="#7C5C3E" stroke="#3d2c1d" stroke-width="2"/><text x="299" y="106" font-size="15" text-anchor="middle" fill="#222">h2</text><circle cx="343" cy="126" r="14" fill="#7C5C3E" stroke="#3d2c1d" stroke-width="2"/><text x="343" y="106" font-size="15" text-anchor="middle" fill="#222">h3</text><circle cx="387" cy="126" r="14" fill="#7C5C3E" stroke="#3d2c1d" stroke-width="2"/><text x="387" y="106" font-size="15" text-anchor="middle" fill="#222">h4</text><circle cx="431" cy="126" r="14" fill="#7C5C3E" stroke="#3d2c1d" stroke-width="2"/><text x="431" y="106" font-size="15" text-anchor="middle" fill="#222">h5</text><circle cx="475" cy="126" r="14" fill="#7C5C3E" stroke="#3d2c1d" stroke-width="2"/><text x="475" y="106" font-size="15" text-anchor="middle" fill="#222">h6</text><line x1="170" y1="270" x2="221" y2="123" stroke="#7C5C3E" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#a7)"/><rect x="225" y="210" width="290" height="118" fill="#f3f2ed" stroke="#7C5C3E" stroke-width="1.5"/><text x="237" y="232" font-size="16" font-weight="700" fill="#5e4530">Lot 2 · 4 cameras</text><line x1="255" y1="272" x2="255" y2="310" stroke="#7C5C3E" stroke-width="2"/><line x1="299" y1="272" x2="299" y2="310" stroke="#7C5C3E" stroke-width="2"/><line x1="343" y1="272" x2="343" y2="310" stroke="#7C5C3E" stroke-width="2"/><line x1="387" y1="272" x2="387" y2="310" stroke="#7C5C3E" stroke-width="2"/><polyline points="255,310 560,310 616,269" fill="none" stroke="#7C5C3E" stroke-width="2"/><circle cx="255" cy="272" r="14" fill="#7C5C3E" stroke="#3d2c1d" stroke-width="2"/><text x="255" y="252" font-size="15" text-anchor="middle" fill="#222">h7</text><circle cx="299" cy="272" r="14" fill="#7C5C3E" stroke="#3d2c1d" stroke-width="2"/><text x="299" y="252" font-size="15" text-anchor="middle" fill="#222">h8</text><circle cx="343" cy="272" r="14" fill="#7C5C3E" stroke="#3d2c1d" stroke-width="2"/><text x="343" y="252" font-size="15" text-anchor="middle" fill="#222">h9</text><circle cx="387" cy="272" r="14" fill="#7C5C3E" stroke="#3d2c1d" stroke-width="2"/><text x="387" y="252" font-size="15" text-anchor="middle" fill="#222">h10</text><line x1="170" y1="270" x2="221" y2="269" stroke="#7C5C3E" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#a7)"/><rect x="225" y="356" width="290" height="118" fill="#f3f2ed" stroke="#7C5C3E" stroke-width="1.5"/><text x="237" y="378" font-size="16" font-weight="700" fill="#5e4530">Lot 3 · 6 cameras</text><line x1="255" y1="418" x2="255" y2="456" stroke="#7C5C3E" stroke-width="2"/><line x1="299" y1="418" x2="299" y2="456" stroke="#7C5C3E" stroke-width="2"/><line x1="343" y1="418" x2="343" y2="456" stroke="#7C5C3E" stroke-width="2"/><line x1="387" y1="418" x2="387" y2="456" stroke="#7C5C3E" stroke-width="2"/><line x1="431" y1="418" x2="431" y2="456" stroke="#7C5C3E" stroke-width="2"/><line x1="475" y1="418" x2="475" y2="456" stroke="#7C5C3E" stroke-width="2"/><polyline points="255,456 560,456 616,415" fill="none" stroke="#7C5C3E" stroke-width="2"/><circle cx="255" cy="418" r="14" fill="#7C5C3E" stroke="#3d2c1d" stroke-width="2"/><text x="255" y="398" font-size="15" text-anchor="middle" fill="#222">h11</text><circle cx="299" cy="418" r="14" fill="#7C5C3E" stroke="#3d2c1d" stroke-width="2"/><text x="299" y="398" font-size="15" text-anchor="middle" fill="#222">h12</text><circle cx="343" cy="418" r="14" fill="#7C5C3E" stroke="#3d2c1d" stroke-width="2"/><text x="343" y="398" font-size="15" text-anchor="middle" fill="#222">h13</text><circle cx="387" cy="418" r="14" fill="#7C5C3E" stroke="#3d2c1d" stroke-width="2"/><text x="387" y="398" font-size="15" text-anchor="middle" fill="#222">h14</text><circle cx="431" cy="418" r="14" fill="#7C5C3E" stroke="#3d2c1d" stroke-width="2"/><text x="431" y="398" font-size="15" text-anchor="middle" fill="#222">h15</text><circle cx="475" cy="418" r="14" fill="#7C5C3E" stroke="#3d2c1d" stroke-width="2"/><text x="475" y="398" font-size="15" text-anchor="middle" fill="#222">h16</text><line x1="170" y1="270" x2="221" y2="415" stroke="#7C5C3E" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#a7)"/><line x1="904" y1="90" x2="1030" y2="90" stroke="#7C5C3E" stroke-width="3"/><rect x="1030" y="58" width="210" height="64" fill="#7C5C3E" stroke="#5e4530" stroke-width="3"/><text x="1135" y="85" font-size="21" text-anchor="middle" fill="#fff">AI Inference srv1</text><text x="1135" y="108" font-size="15" text-anchor="middle" fill="#f3ead9">Kaggle GPU · 4 cameras</text><line x1="904" y1="213" x2="1030" y2="213" stroke="#7C5C3E" stroke-width="3"/><rect x="1030" y="181" width="210" height="64" fill="#7C5C3E" stroke="#5e4530" stroke-width="3"/><text x="1135" y="208" font-size="21" text-anchor="middle" fill="#fff">AI Inference srv2</text><text x="1135" y="231" font-size="15" text-anchor="middle" fill="#f3ead9">Kaggle GPU · 4 cameras</text><line x1="904" y1="336" x2="1030" y2="336" stroke="#7C5C3E" stroke-width="3"/><rect x="1030" y="304" width="210" height="64" fill="#7C5C3E" stroke="#5e4530" stroke-width="3"/><text x="1135" y="331" font-size="21" text-anchor="middle" fill="#fff">AI Inference srv3</text><text x="1135" y="354" font-size="15" text-anchor="middle" fill="#f3ead9">Kaggle GPU · 4 cameras</text><line x1="904" y1="459" x2="1030" y2="459" stroke="#7C5C3E" stroke-width="3"/><rect x="1030" y="427" width="210" height="64" fill="#7C5C3E" stroke="#5e4530" stroke-width="3"/><text x="1135" y="454" font-size="21" text-anchor="middle" fill="#fff">AI Inference srv4</text><text x="1135" y="477" font-size="15" text-anchor="middle" fill="#f3ead9">Kaggle GPU · 4 cameras</text><circle cx="640" cy="123" r="24" fill="#e3eeee" stroke="#222" stroke-width="2.5"/><path d="M623 106L657 140M657 106L623 140" stroke="#222" stroke-width="2.5"/><text x="640" y="171" font-size="19" font-weight="600" text-anchor="middle" fill="#111" paint-order="stroke" stroke="#fff" stroke-width="5">s1</text><circle cx="640" cy="269" r="24" fill="#e3eeee" stroke="#222" stroke-width="2.5"/><path d="M623 252L657 286M657 252L623 286" stroke="#222" stroke-width="2.5"/><text x="640" y="317" font-size="19" font-weight="600" text-anchor="middle" fill="#111" paint-order="stroke" stroke="#fff" stroke-width="5">s2</text><circle cx="640" cy="415" r="24" fill="#e3eeee" stroke="#222" stroke-width="2.5"/><path d="M623 398L657 432M657 398L623 432" stroke="#222" stroke-width="2.5"/><text x="640" y="463" font-size="19" font-weight="600" text-anchor="middle" fill="#111" paint-order="stroke" stroke="#fff" stroke-width="5">s3</text><circle cx="880" cy="90" r="24" fill="#e3eeee" stroke="#222" stroke-width="2.5"/><path d="M863 73L897 107M897 73L863 107" stroke="#222" stroke-width="2.5"/><text x="834" y="96" font-size="19" font-weight="600" text-anchor="middle" fill="#111" paint-order="stroke" stroke="#fff" stroke-width="5">s4</text><circle cx="880" cy="213" r="24" fill="#e3eeee" stroke="#222" stroke-width="2.5"/><path d="M863 196L897 230M897 196L863 230" stroke="#222" stroke-width="2.5"/><text x="834" y="219" font-size="19" font-weight="600" text-anchor="middle" fill="#111" paint-order="stroke" stroke="#fff" stroke-width="5">s5</text><circle cx="880" cy="336" r="24" fill="#e3eeee" stroke="#222" stroke-width="2.5"/><path d="M863 319L897 353M897 319L863 353" stroke="#222" stroke-width="2.5"/><text x="834" y="342" font-size="19" font-weight="600" text-anchor="middle" fill="#111" paint-order="stroke" stroke="#fff" stroke-width="5">s6</text><circle cx="880" cy="459" r="24" fill="#e3eeee" stroke="#222" stroke-width="2.5"/><path d="M863 442L897 476M897 442L863 476" stroke="#222" stroke-width="2.5"/><text x="834" y="465" font-size="19" font-weight="600" text-anchor="middle" fill="#111" paint-order="stroke" stroke="#fff" stroke-width="5">s7</text><rect x="560" y="0" width="170" height="36" fill="#e3eeee" stroke="#222" stroke-width="2"/><text x="645" y="24" font-size="17" text-anchor="middle" fill="#222">ONOS Controller</text><line x1="630" y1="36" x2="638" y2="94" stroke="#00B0F0" stroke-width="2.2" stroke-dasharray="7 6" marker-end="url(#b7)"/><line x1="700" y1="36" x2="860" y2="74" stroke="#00B0F0" stroke-width="2.2" stroke-dasharray="7 6" marker-end="url(#b7)"/><text x="745" y="26" font-size="15" fill="#0b7fae">OpenFlow to all 7 switches</text></svg>
+<div class="pg"></div>
+</section>
+
+<!-- 8 -->
+<section class="slide" aria-label="Slide 8: SDN policy">
+<h2>SDN Policy</h2><div class="rule"></div>
+<div class="body" style="font-size:22px;top:262px">
+<div class="sec" style="font-size:26px;font-weight:700">Dynamic Congestion-Aware Routing with Link and Server Failover</div>
+<table style="border-collapse:collapse;font-size:20px;margin-top:4px"><tbody>
+<tr><td style="padding:3px 16px 3px 0;white-space:nowrap"><b>1)&nbsp;&nbsp; Shortest-Path Routing</b></td><td>: Every camera has its own server (4 cameras each) and uses the shortest path to it</td></tr>
+<tr><td style="padding:3px 16px 3px 0;white-space:nowrap"><b>2)&nbsp;&nbsp; Congestion-Aware Rerouting</b></td><td>: Move flows to a less-loaded path when a link exceeds 70% utilization</td></tr>
+<tr><td style="padding:3px 16px 3px 0;white-space:nowrap"><b>3)&nbsp;&nbsp; Link Failure Recovery</b></td><td>: A link breaks → detour over the server-switch ring to the <u>same</u> server (+1 hop)</td></tr>
+<tr><td style="padding:3px 16px 3px 0;white-space:nowrap"><b>4)&nbsp;&nbsp; Server Failover</b></td><td>: Server unreachable → its cameras move to the least-busy server, and back when it returns</td></tr></tbody></table></div>
+<svg style="position:absolute;left:40px;top:560px" width="1520" height="300" viewBox="0 0 1520 300" role="img" aria-label="Three scenarios: normal, the camera goes s1 to s4 to srv1; link s1 to s4 down, it goes s1 to s5 to s4 to srv1; srv1 unreachable, it goes s1 to s5 to srv2"><g transform="translate(0,0)"><rect x="0" y="0" width="480" height="300" rx="8" fill="#f4f6f6" stroke="#d9dede"/><text x="240" y="30" font-size="19" font-weight="700" text-anchor="middle" fill="#1D3433">A. Normal</text><line x1="40" y1="150" x2="140" y2="150" stroke="#9aa5a5" stroke-width="2.5" /><line x1="140" y1="150" x2="300" y2="80" stroke="#9aa5a5" stroke-width="2.5" /><line x1="140" y1="150" x2="300" y2="220" stroke="#9aa5a5" stroke-width="2.5" /><line x1="300" y1="80" x2="300" y2="220" stroke="#9aa5a5" stroke-width="2.5" /><line x1="300" y1="80" x2="430" y2="80" stroke="#9aa5a5" stroke-width="2.5" /><line x1="300" y1="220" x2="430" y2="220" stroke="#9aa5a5" stroke-width="2.5" /><line x1="40" y1="150" x2="140" y2="150" stroke="#16a34a" stroke-width="5" /><line x1="140" y1="150" x2="300" y2="80" stroke="#16a34a" stroke-width="5" /><line x1="300" y1="80" x2="430" y2="80" stroke="#16a34a" stroke-width="5" /><rect x="18" y="135" width="44" height="30" rx="4" fill="#fff" stroke="#555"/><text x="40" y="156" font-size="14" text-anchor="middle">cam</text><rect x="112" y="135" width="56" height="30" rx="4" fill="#fff" stroke="#555"/><text x="140" y="156" font-size="15" text-anchor="middle">s1</text><rect x="272" y="65" width="56" height="30" rx="4" fill="#fff" stroke="#555"/><text x="300" y="86" font-size="15" text-anchor="middle">s4</text><rect x="272" y="205" width="56" height="30" rx="4" fill="#fff" stroke="#555"/><text x="300" y="226" font-size="15" text-anchor="middle">s5</text><rect x="405" y="60" width="70" height="40" rx="4" fill="#fff" stroke="#555"/><text x="440" y="85" font-size="15" text-anchor="middle" fill="#111">srv1</text><rect x="405" y="200" width="70" height="40" rx="4" fill="#fff" stroke="#555"/><text x="440" y="225" font-size="15" text-anchor="middle" fill="#111">srv2</text><text x="240" y="285" font-size="16" text-anchor="middle" fill="#15803d" font-weight="600">Shortest path to its own server</text></g><g transform="translate(520,0)"><rect x="0" y="0" width="480" height="300" rx="8" fill="#f4f6f6" stroke="#d9dede"/><text x="240" y="30" font-size="19" font-weight="700" text-anchor="middle" fill="#1D3433">B. Link failure (s1–s4 down)</text><line x1="40" y1="150" x2="140" y2="150" stroke="#9aa5a5" stroke-width="2.5" /><line x1="140" y1="150" x2="300" y2="80" stroke="#9aa5a5" stroke-width="2.5" /><line x1="140" y1="150" x2="300" y2="220" stroke="#9aa5a5" stroke-width="2.5" /><line x1="300" y1="80" x2="300" y2="220" stroke="#9aa5a5" stroke-width="2.5" /><line x1="300" y1="80" x2="430" y2="80" stroke="#9aa5a5" stroke-width="2.5" /><line x1="300" y1="220" x2="430" y2="220" stroke="#9aa5a5" stroke-width="2.5" /><line x1="140" y1="150" x2="300" y2="80" stroke="#e4002b" stroke-width="3" stroke-dasharray="7 5"/><path d="M210 105L230 125M230 105L210 125" stroke="#e4002b" stroke-width="4"/><line x1="40" y1="150" x2="140" y2="150" stroke="#16a34a" stroke-width="5" /><line x1="140" y1="150" x2="300" y2="220" stroke="#16a34a" stroke-width="5" /><line x1="300" y1="220" x2="300" y2="80" stroke="#16a34a" stroke-width="5" /><line x1="300" y1="80" x2="430" y2="80" stroke="#16a34a" stroke-width="5" /><rect x="18" y="135" width="44" height="30" rx="4" fill="#fff" stroke="#555"/><text x="40" y="156" font-size="14" text-anchor="middle">cam</text><rect x="112" y="135" width="56" height="30" rx="4" fill="#fff" stroke="#555"/><text x="140" y="156" font-size="15" text-anchor="middle">s1</text><rect x="272" y="65" width="56" height="30" rx="4" fill="#fff" stroke="#555"/><text x="300" y="86" font-size="15" text-anchor="middle">s4</text><rect x="272" y="205" width="56" height="30" rx="4" fill="#fff" stroke="#555"/><text x="300" y="226" font-size="15" text-anchor="middle">s5</text><rect x="405" y="60" width="70" height="40" rx="4" fill="#fff" stroke="#555"/><text x="440" y="85" font-size="15" text-anchor="middle" fill="#111">srv1</text><rect x="405" y="200" width="70" height="40" rx="4" fill="#fff" stroke="#555"/><text x="440" y="225" font-size="15" text-anchor="middle" fill="#111">srv2</text><text x="240" y="285" font-size="16" text-anchor="middle" fill="#15803d" font-weight="600">Detour over the ring, same server</text></g><g transform="translate(1040,0)"><rect x="0" y="0" width="480" height="300" rx="8" fill="#f4f6f6" stroke="#d9dede"/><text x="240" y="30" font-size="19" font-weight="700" text-anchor="middle" fill="#1D3433">C. Server unreachable (srv1)</text><line x1="40" y1="150" x2="140" y2="150" stroke="#9aa5a5" stroke-width="2.5" /><line x1="140" y1="150" x2="300" y2="80" stroke="#9aa5a5" stroke-width="2.5" /><line x1="140" y1="150" x2="300" y2="220" stroke="#9aa5a5" stroke-width="2.5" /><line x1="300" y1="80" x2="300" y2="220" stroke="#9aa5a5" stroke-width="2.5" /><line x1="300" y1="80" x2="430" y2="80" stroke="#9aa5a5" stroke-width="2.5" /><line x1="300" y1="220" x2="430" y2="220" stroke="#9aa5a5" stroke-width="2.5" /><line x1="300" y1="80" x2="430" y2="80" stroke="#e4002b" stroke-width="3" stroke-dasharray="7 5"/><path d="M355 70L375 90M375 70L355 90" stroke="#e4002b" stroke-width="4"/><line x1="40" y1="150" x2="140" y2="150" stroke="#16a34a" stroke-width="5" /><line x1="140" y1="150" x2="300" y2="220" stroke="#16a34a" stroke-width="5" /><line x1="300" y1="220" x2="430" y2="220" stroke="#16a34a" stroke-width="5" /><rect x="18" y="135" width="44" height="30" rx="4" fill="#fff" stroke="#555"/><text x="40" y="156" font-size="14" text-anchor="middle">cam</text><rect x="112" y="135" width="56" height="30" rx="4" fill="#fff" stroke="#555"/><text x="140" y="156" font-size="15" text-anchor="middle">s1</text><rect x="272" y="65" width="56" height="30" rx="4" fill="#fff" stroke="#555"/><text x="300" y="86" font-size="15" text-anchor="middle">s4</text><rect x="272" y="205" width="56" height="30" rx="4" fill="#fff" stroke="#555"/><text x="300" y="226" font-size="15" text-anchor="middle">s5</text><rect x="405" y="60" width="70" height="40" rx="4" fill="#eee" stroke="#555"/><text x="440" y="85" font-size="15" text-anchor="middle" fill="#999">srv1</text><rect x="405" y="200" width="70" height="40" rx="4" fill="#fff" stroke="#555"/><text x="440" y="225" font-size="15" text-anchor="middle" fill="#111">srv2</text><text x="240" y="285" font-size="16" text-anchor="middle" fill="#15803d" font-weight="600">Camera moves to the least-busy server</text></g></svg>
+<div class="pg"></div>
+</section>
+
+<!-- 8b -->
+<section class="slide" aria-label="Slide: live SDN policy demo">
+<h2>Live Demo: SDN Policy</h2>
+<div style="position:absolute;left:760px;top:160px;right:60px;font-size:20px;color:#444;line-height:1.35">Click any link, switch or server to break it (click again to repair), or pick a scenario. Dots are camera frames: <b style="color:#e08a00">amber</b> = detour, <b style="color:#e4002b">red</b> = moved to another server.</div>
+<div class="rule"></div>
+<iframe src="assets/sdn_demo.html" title="Interactive SDN policy simulator" style="position:absolute;left:40px;top:252px;width:1520px;height:630px;border:0;background:#fff" loading="lazy"></iframe>
+<div class="pg"></div>
+</section>
+
+
+
+
+
+<!-- 11 -->
+<section class="slide" aria-label="Slide 11: SDN performance evaluation">
+<h2>SDN Performance Evaluation</h2>
+<div style="position:absolute;right:70px;top:182px;font-size:24px">Static Routing vs. Dynamic SDN Routing</div>
+<div class="rule"></div>
+<div style="position:absolute;left:84px;top:262px">
+<div class="sec">Experimental Scenarios</div>
+<table class="t"><thead><tr><th style="width:250px">Scenario</th><th style="width:360px">Static Routing (Baseline)</th><th style="width:500px">Proposed SDN Routing</th></tr></thead><tbody>
+<tr><td>Normal Traffic</td><td>Fixed shortest path</td><td>Shortest available path</td></tr>
+<tr><td>Network Congestion</td><td>Maintain existing path</td><td>Reroute to less-congested path</td></tr>
+<tr><td>Link Failure</td><td>No adaptive rerouting</td><td>Automatically select an alternative path</td></tr></tbody></table>
+<ul style="font-size:16px;margin:6px 0 0;padding-left:44px"><li><b>Congestion:</b> Simulate limited bandwidth and background traffic using Mininet.</li><li><b>Link Failure:</b> Disable selected network links to evaluate automatic rerouting.</li></ul>
+<div class="sec" style="margin-top:22px">Performance Metrics</div>
+<table class="t"><thead><tr><th style="width:250px">Metric</th><th style="width:650px">Description</th></tr></thead><tbody>
+<tr><td>Latency</td><td>End-to-end network delay</td></tr><tr><td>Throughput</td><td>Successful data transfer rate</td></tr>
+<tr><td>Packet Loss</td><td>Percentage of lost packets</td></tr><tr><td>Recovery Time</td><td>Time required to restore connectivity after link failure</td></tr></tbody></table></div>
+<div class="pg">11</div>
+</section>
+
+<!-- 12 -->
+<section class="slide" aria-label="Slide 12: database">
+<h2>Database</h2><div class="rule"></div>
+<div class="body" style="right:auto;width:620px;font-size:22px;top:278px"><ul class="b">
+<li>Tools: Firebase Firestore</li>
+<li>Usage: To keep track of each parking slot whether it is occupied/empty</li>
+<li>Written by the 4 inference servers; the app only reads.</li>
+<li>A slot is written only when its status changes.</li>
+<li>A camera silent for 30 s → its 5 slots show <b>no data</b> (grey).</li></ul></div>
+<pre class="tree">Firestore
+└── <b>lots/</b>
+    ├── <b>ntust-main</b>          <span>Lot 1 · name, building, slot map</span>
+    │   ├── <b>slots/</b>
+    │   │   ├── A01  { status: <i>"occupied"</i>, confidence: <i>0.93</i> }
+    │   │   ├── A02  { status: <i>"empty"</i>, confidence: <i>1.0</i> }
+    │   │   └── … C10  <span>30 slots, each with updatedAt</span>
+    │   └── <b>heartbeats/</b>
+    │       ├── inference-1  { cameras: { cam-01: time, … } }
+    │       └── inference-2  <span>one per server writing to this lot</span>
+    ├── <b>ntust-lot-2</b>         <span>Lot 2 · same structure, 20 slots</span>
+    └── <b>ntust-lot-3</b>         <span>Lot 3 · same structure, 30 slots</span></pre>
+<div class="pg"></div>
+</section>
+
+<!-- 13 -->
+<section class="slide" aria-label="Slide 13: user application">
+<h2>User Application</h2><div class="rule"></div>
+<div class="body" style="right:auto;width:600px;font-size:23px;top:278px"><ul class="b">
+<li>The app will show to the user how many parking spots left</li>
+<li><b>Lot list:</b> free spots in each lot, and whether its cameras are online.</li>
+<li><b>Tap a lot:</b> live map. <span style="color:#16a34a;font-weight:700">Green</span> free, <span style="color:#dc2626;font-weight:700">red</span> occupied, <span style="color:#6b7280;font-weight:700">grey</span> no data.</li>
+<li>Updates in real time from Firestore; installable on a phone (PWA).</li>
+<li>parksmart-ntust.web.app</li></ul></div>
+<img src="assets/app_lots.jpg" alt="ParkSmart lot list: Lot 1, Lot 2 and Lot 3 with their free spots and camera status" style="position:absolute;left:760px;top:262px;height:600px;border:8px solid #1a1a1a;border-radius:28px">
+<img src="assets/app_lot1_map.jpg" alt="ParkSmart parking map of Lot 1: building, zones A to C with 10 slots each, cameras per 5 slots" style="position:absolute;left:1120px;top:262px;height:600px;border:8px solid #1a1a1a;border-radius:28px">
+<div style="position:absolute;left:760px;top:872px;font-size:14px;color:#777">Captured with the cameras off, so every slot shows no data.</div>
+<div class="pg"></div>
+</section>
+
+</div></div>
+<nav id="nav" aria-label="Slides"><button id="prev" aria-label="Previous slide">◀</button><span id="ctr">1 / 15</span><button id="next" aria-label="Next slide">▶</button><button id="fs" aria-label="Full screen">⛶</button></nav>
+<script>
+(()=>{
+const NS='http://www.w3.org/2000/svg';
+/* drawn map (shared by the map slides) */
+function drawMap(svg){
+ const W=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+ const T=(x,y,t,o)=>{const e=W('text',Object.assign({x,y,'font-size':13,fill:'#222','text-anchor':'middle'},o||{}));e.textContent=t;return e};
+ svg.setAttribute('viewBox',svg.dataset.view);
+ W('rect',{x:0,y:0,width:1060,height:450,fill:'#e7eedf'});
+ /* road */
+ W('rect',{x:0,y:378,width:1060,height:56,fill:'#4a4a4a'});
+ W('line',{x1:0,y1:406,x2:1060,y2:406,stroke:'#fff','stroke-width':2,'stroke-dasharray':'16 12'});
+ T(530,428,'Main road',{fill:'#fff','font-size':14,'font-weight':600});
+ const camCol=['#7C5C3E','#b79268'];
+ function seg(x,y,dir,zone,first,camStart,lbl){ /* 10 slots, 5 per camera */
+  for(let i=0;i<10;i++){const cam=Math.floor(i/5),c=camCol[(camStart+cam)%2];
+   const sx=dir==='h'?x+i*22:x,sy=dir==='h'?y:y+i*22,w=dir==='h'?22:34,h=dir==='h'?34:22;
+   W('rect',{x:sx,y:sy,width:w,height:h,fill:c,'fill-opacity':.16,stroke:'#fff','stroke-width':1.5});
+   W('rect',{x:sx+1.5,y:sy+1.5,width:w-3,height:h-3,fill:'none',stroke:c,'stroke-width':1.2})}
+  for(let k=0;k<2;k++){const c=camCol[(camStart+k)%2];
+   const cx=dir==='h'?x+k*110+55:(lbl==='l'?x-16:x+50),cy=dir==='h'?(lbl==='t'?y-12:y+50):y+k*110+55;
+   W('circle',{cx,cy,r:9,fill:c});T(cx,cy+4,String(first+k),{fill:'#fff','font-size':11,'font-weight':700})}
+  const zx=dir==='h'?x-12:x+17,zy=dir==='h'?y+22:y-8;T(zx,zy,zone,{'font-size':14,'font-weight':700,fill:'#1D3433'})}
+ function lot(x,y,w,h,name,sub,ent){
+  W('rect',{x,y,width:w,height:h,fill:'#5d5d5d',rx:4});
+  ent.forEach(ex=>W('rect',{x:ex,y:y+h,width:30,height:378-(y+h),fill:'#5d5d5d'}));
+  W('rect',{x:x+w/2-80,y:y-30,width:160,height:24,rx:4,fill:'#1D3433'});T(x+w/2,y-13,name+' · '+sub,{fill:'#fff','font-size':13,'font-weight':700})}
+ function bld(x,y,w,h,label,pts){ if(pts)W('polygon',{points:pts,fill:'#c9b79c',stroke:'#7C5C3E','stroke-width':2});else W('rect',{x,y,width:w,height:h,fill:'#c9b79c',stroke:'#7C5C3E','stroke-width':2});
+  T(x+w/2,y+h/2+5,label,{'font-size':13,'font-weight':600,fill:'#3d2c1d'})}
+ /* Lot 3: U */
+ lot(30,62,310,284,'Lot 3','U-shape',[80,260]);
+ seg(80,74,'h','A',1,0,'b');seg(40,120,'v','B',3,0,'r');seg(296,120,'v','C',5,0,'l');
+ bld(125,165,100,60,'Building 3','125,128 225,128 225,215 180,215 180,330 125,330');
+ /* Lot 1: rows */
+ W('rect',{x:420,y:16,width:260,height:30,fill:'#c9b79c',stroke:'#7C5C3E','stroke-width':2});T(550,36,'Building 1',{'font-size':13,'font-weight':600,fill:'#3d2c1d'});
+ lot(400,84,300,262,'Lot 1','rows',[425,645]);
+ seg(440,104,'h','A',1,0,'b');seg(440,188,'h','B',3,0,'b');seg(440,272,'h','C',5,0,'b');
+ /* Lot 2: L */
+ lot(740,62,300,284,'Lot 2','L-shape',[770,1000]);
+ bld(756,78,190,170,'Building 2');
+ seg(994,78,'v','A',1,0,'l');seg(760,296,'h','B',3,0,'t');
+ /* legend (only on the full map) */
+ if(svg.dataset.view.startsWith('0 0')){const g=W('g',{});W('rect',{x:12,y:6,width:22,height:14,fill:'#7C5C3E','fill-opacity':.16,stroke:'#7C5C3E'},g);
+  T(40,18,'slot',{'text-anchor':'start','font-size':12},g);W('circle',{cx:86,cy:13,r:8,fill:'#7C5C3E'},g);T(86,17,'1',{fill:'#fff','font-size':10,'font-weight':700},g);
+  T(100,18,'camera (cam-01 …), 5 slots each',{'text-anchor':'start','font-size':12},g)}
+}
+document.querySelectorAll('svg.map').forEach(drawMap);
+document.querySelectorAll('.chap').forEach(b=>b.onclick=()=>{const v=document.getElementById('demo');v.currentTime=+b.dataset.t;v.play().catch(()=>{})});
+/* deck */
+const slides=[...document.querySelectorAll('.slide')];slides.forEach((sl,k)=>{const p=sl.querySelector('.pg');if(p)p.textContent=k+1}),stage=document.getElementById('stage'),ctr=document.getElementById('ctr');
+let i=0;
+function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);stage.style.transform='scale('+s+')'}
+function go(n){n=Math.max(0,Math.min(slides.length-1,n));slides[i].classList.remove('on');
+ const v=slides[i].querySelector('video');if(v)v.pause();i=n;slides[i].classList.add('on');ctr.textContent=(i+1)+' / '+slides.length;
+ history.replaceState(null,'','#'+(i+1));const nv=slides[i].querySelector('video');if(nv){nv.play().catch(()=>{})}}
+addEventListener('resize',fit);fit();
+addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(i+1)}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(i-1)}
+ else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1);else if(e.key==='f'||e.key==='F')full()});
+document.getElementById('prev').onclick=()=>go(i-1);document.getElementById('next').onclick=()=>go(i+1);
+function full(){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}}
+document.getElementById('fs').onclick=full;
+let tx=null;addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)go(i+(d<0?1:-1));tx=null});
+let idle;addEventListener('mousemove',()=>{document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>document.body.classList.add('idle'),2500)});
+const h=parseInt(location.hash.slice(1));slides[0].classList.add('on');go(isNaN(h)?0:h-1);
+})();
+</script>
+</body></html>
